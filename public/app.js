@@ -158,7 +158,7 @@ $('#song-render-btn').addEventListener('click', async () => {
     title: $('#s-title').value.trim(), artist: $('#s-artist').value.trim(),
     cover: $('#s-cover').value.trim(), score: $('#s-score').value,
     take: $('#s-take').value.trim(),
-    duration: $('#s-duration').value, aspect: $('#s-aspect').value, tracks: [],
+    wave: $('#s-wave').value, duration: $('#s-duration').value, aspect: $('#s-aspect').value, tracks: [],
   };
   try {
     const r = await fetch('/api/render', {

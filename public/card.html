@@ -497,12 +497,40 @@ function renderSong(t){
   ctx.fillStyle='rgba(8,5,12,.66)'; ctx.fillRect(0,0,W,H);
 
   const coverS=Math.min(W*.4,H*.4), coverY=H*.05;
-  // ecos: anillos que laten en loop con la duración elegida
-  ctx.save(); ctx.lineWidth=2*u; ctx.strokeStyle=col;
-  for(let r=0;r<3;r++){
-    const ph=((t/Dv)*3 + r/3)%1;
-    ctx.globalAlpha=(1-ph)*.16;
-    ctx.beginPath(); ctx.arc(cx,coverY+coverS/2,coverS*.55+ph*coverS*1.15,0,Math.PI*2); ctx.stroke();
+  // efecto de onda seleccionable (determinista, cierra el loop con Dv)
+  const wave=cfg.wave||'eco', ph=t/Dv, cy=coverY+coverS/2;
+  ctx.save(); ctx.lineWidth=2*u; ctx.strokeStyle=col; ctx.fillStyle=col;
+  if(wave==='eco'){
+    for(let r=0;r<3;r++){
+      const q=((ph)*3 + r/3)%1;
+      ctx.globalAlpha=(1-q)*.16;
+      ctx.beginPath(); ctx.arc(cx,cy,coverS*.55+q*coverS*1.15,0,Math.PI*2); ctx.stroke();
+    }
+  } else if(wave==='onda'){
+    for(let k=0;k<3;k++){
+      ctx.globalAlpha=.12-k*.025; ctx.beginPath();
+      for(let x=0;x<=W;x+=12*u){
+        const y=H*.52+(k-1)*76*u + Math.sin(x/W*Math.PI*4 + ph*Math.PI*2 + k)*30*u
+                                    + Math.sin(x/W*Math.PI*7 - ph*Math.PI*2)*10*u;
+        if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    }
+  } else if(wave==='barras'){
+    const n=40, bw=W/n;
+    for(let i=0;i<n;i++){
+      const v=Math.abs(Math.sin(i/n*Math.PI*3 + ph*Math.PI*2)*Math.cos(i*.7+ph*Math.PI));
+      const h=(18+v*120)*u;
+      ctx.globalAlpha=.07+v*.11;
+      ctx.fillRect(i*bw+2*u,H-h,bw-4*u,h);
+    }
+  } else if(wave==='orbitas'){
+    for(let k=0;k<4;k++){
+      const ang=ph*Math.PI*2*(k%2?-1:1)+k*1.6;
+      const rad=coverS*.72+k*44*u;
+      ctx.globalAlpha=.42-k*.06;
+      ctx.beginPath(); ctx.arc(cx+Math.cos(ang)*rad,cy+Math.sin(ang)*rad*.48,(5-k)*u,0,Math.PI*2); ctx.fill();
+    }
   }
   ctx.restore();
 
