@@ -131,3 +131,10 @@ h3 { font-size: 1.3rem; }
   .nav { padding: 14px 18px; }
   .editor-body { grid-template-columns: 1fr; }
 }
+.mode-tabs { display: flex; gap: 8px; margin-bottom: 22px; }
+.mode-tab {
+  padding: 9px 22px; border-radius: 999px; cursor: pointer;
+  background: var(--surface2); color: var(--muted); border: 1px solid var(--border);
+  font-weight: 700; font-size: 0.9rem;
+}
+.mode-tab.active { background: var(--pink); color: #fff; border-color: var(--pink); }

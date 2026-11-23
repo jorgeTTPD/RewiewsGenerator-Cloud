@@ -138,3 +138,46 @@ $('#download-btn').addEventListener('click', () => {
   a.download = (current?.name || 'video-card').replace(/[^\w.-]+/g, '_') + '.mp4';
   a.click();
 });
+// ── Modo canción (un solo frame) ──
+const modeTabs = document.querySelectorAll('.mode-tab');
+modeTabs.forEach(btn => btn.addEventListener('click', () => {
+  modeTabs.forEach(b => b.classList.toggle('active', b === btn));
+  const song = btn.dataset.mode === 'song';
+  $('#mode-album').classList.toggle('hidden', song);
+  $('#mode-song').classList.toggle('hidden', !song);
+  if (!song) $('#editor').classList.add('hidden');
+}));
+$('#s-score').addEventListener('input', e => { $('#s-score-val').textContent = fmtScore(e.target.value); });
+
+let lastSongUrl = null;
+$('#song-render-btn').addEventListener('click', async () => {
+  const btn = $('#song-render-btn'); btn.disabled = true;
+  $('#song-status').textContent = 'Renderizando…';
+  const cfg = {
+    mode: 'song', style: 'song',
+    title: $('#s-title').value.trim(), artist: $('#s-artist').value.trim(),
+    cover: $('#s-cover').value.trim(), score: $('#s-score').value,
+    take: $('#s-take').value.trim(), user: $('#s-user').value.trim(),
+    duration: $('#s-duration').value, aspect: $('#s-aspect').value, tracks: [],
+  };
+  try {
+    const r = await fetch('/api/render', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg),
+    });
+    if (!r.ok) throw new Error((await r.json()).error || ('render ' + r.status));
+    const blob = await r.blob();
+    if (lastSongUrl) URL.revokeObjectURL(lastSongUrl);
+    lastSongUrl = URL.createObjectURL(blob);
+    $('#song-preview').src = lastSongUrl;
+    $('#song-download-btn').disabled = false;
+    $('#song-status').textContent = 'Listo.';
+  } catch (err) { $('#song-status').textContent = 'Error: ' + err.message; }
+  finally { btn.disabled = false; }
+});
+$('#song-download-btn').addEventListener('click', () => {
+  if (!lastSongUrl) return;
+  const a = document.createElement('a');
+  a.href = lastSongUrl;
+  a.download = ($('#s-title').value || 'cancion').replace(/[^\w.-]+/g, '_') + '.mp4';
+  a.click();
+});

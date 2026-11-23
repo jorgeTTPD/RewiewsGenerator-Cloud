@@ -18,6 +18,12 @@
   </header>
 
   <main class="content">
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="album">Álbum</button>
+      <button class="mode-tab" data-mode="song">Canción</button>
+    </div>
+
+    <div id="mode-album">
     <section class="search-section">
       <h2>Busca un álbum</h2>
       <form id="search-form" class="search">
@@ -25,6 +31,47 @@
         <button type="submit">Buscar</button>
       </form>
       <div id="results" class="results"></div>
+    </section>
+
+    </div><!-- /mode-album -->
+
+    <section id="mode-song" class="editor hidden">
+      <h2>Tarjeta de canción</h2>
+      <div class="editor-body">
+        <label>Nombre de la canción <input id="s-title" type="text" placeholder="Love Story"></label>
+        <label>Artista <input id="s-artist" type="text" placeholder="Taylor Swift"></label>
+        <label>Portada (URL) <input id="s-cover" type="text" placeholder="https://…"></label>
+        <label>Calificación
+          <span class="score-row">
+            <input id="s-score" type="range" min="0" max="10" step="0.1" value="8.7">
+            <span id="s-score-val">8.7</span>
+          </span>
+        </label>
+        <label>Opinión (opcional) <textarea id="s-take" rows="2" placeholder="¿Qué te pareció?"></textarea></label>
+        <label>Tu nombre <input id="s-user" type="text" value="@jorge"></label>
+        <label>Duración
+          <select id="s-duration">
+            <option value="5">5 s</option>
+            <option value="8">8 s</option>
+            <option value="10" selected>10 s</option>
+            <option value="15">15 s</option>
+            <option value="30">30 s</option>
+          </select>
+        </label>
+        <label>Formato
+          <select id="s-aspect">
+            <option value="1:1" selected>1:1 (cuadrado)</option>
+            <option value="9:16">9:16 (vertical)</option>
+            <option value="16:9">16:9 (horizontal)</option>
+          </select>
+        </label>
+      </div>
+      <div class="editor-actions">
+        <button id="song-render-btn" class="btn primary">Generar video</button>
+        <button id="song-download-btn" class="btn" disabled>Descargar MP4</button>
+      </div>
+      <div id="song-status" class="status"></div>
+      <video id="song-preview" class="preview" controls></video>
     </section>
 
     <section id="editor" class="editor hidden">
