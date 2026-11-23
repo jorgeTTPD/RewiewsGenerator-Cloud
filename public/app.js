@@ -138,6 +138,52 @@ $('#download-btn').addEventListener('click', () => {
   a.download = (current?.name || 'video-card').replace(/[^\w.-]+/g, '_') + '.mp4';
   a.click();
 });
+// ── Portada local (modo canción) ──
+let localCover = null;
+$('#s-file').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => { localCover = rd.result; $('#s-cover').value = '(imagen local: ' + file.name + ')'; };
+  rd.readAsDataURL(file);
+});
+
+// ── Búsqueda de canciones ──
+$('#s-search-btn').addEventListener('click', async () => {
+  const title = $('#s-title').value.trim(), artist = $('#s-artist').value.trim(), raw = $('#s-q').value.trim();
+  const q = title && artist ? `recording:"${title}" AND artist:"${artist}"`
+          : title ? `recording:"${title}"`
+          : raw && artist ? `${raw} AND artist:"${artist}"` : raw;
+  if (!q) return;
+  const box = $('#s-results');
+  box.innerHTML = '<div class="muted">Buscando…</div>';
+  try {
+    const r = await fetch('/api/song-search?q=' + encodeURIComponent(q));
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.status);
+    box.innerHTML = '';
+    if (!d.results?.length) { box.innerHTML = '<div class="muted">Sin resultados.</div>'; return; }
+    for (const item of d.results) {
+      const el = document.createElement('div');
+      el.className = 'result';
+      const img = item.cover ? `<img src="${item.cover}" alt="" onerror="this.style.opacity=0.2">` : '<img alt="" style="opacity:.25">';
+      const meta = [item.artist, item.album, item.year].filter(Boolean).join(' · ');
+      el.innerHTML = `${img}<div><div class="r-name">${escapeHtml(item.name)}</div>
+        <div class="r-sub">${escapeHtml(meta)}</div></div><span class="r-kind">SONG</span>`;
+      el.onclick = () => {
+        $('#s-title').value = item.name;
+        $('#s-artist').value = item.artist;
+        localCover = null;
+        $('#s-cover').value = item.cover || '';
+        $('#s-album').value = item.album || '';
+        $('#s-year').value = item.year || '';
+        box.innerHTML = '<div class="muted">Canción cargada. Ajusta la nota y genera el video.</div>';
+      };
+      box.appendChild(el);
+    }
+  } catch (err) { box.innerHTML = '<div class="error">' + escapeHtml(err.message) + '</div>'; }
+});
+
 // ── Modo canción (un solo frame) ──
 const modeTabs = document.querySelectorAll('.mode-tab');
 modeTabs.forEach(btn => btn.addEventListener('click', () => {
@@ -156,8 +202,9 @@ $('#song-render-btn').addEventListener('click', async () => {
   const cfg = {
     mode: 'song', style: 'song',
     title: $('#s-title').value.trim(), artist: $('#s-artist').value.trim(),
-    cover: $('#s-cover').value.trim(), score: $('#s-score').value,
+    cover: localCover || $('#s-cover').value.trim(), score: $('#s-score').value,
     take: $('#s-take').value.trim(),
+    album: $('#s-album').value, year: $('#s-year').value,
     wave: $('#s-wave').value, duration: $('#s-duration').value, aspect: $('#s-aspect').value, tracks: [],
   };
   try {

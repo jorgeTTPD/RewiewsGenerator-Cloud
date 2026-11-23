@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 3000;
 const RENDERS_ROOT = join(tmpdir(), 'rve-renders');
 await mkdir(RENDERS_ROOT, { recursive: true });
 
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '25mb' }));
 app.use(express.static(join(__dirname, 'public')));
 app.use('/render-tmp', express.static(RENDERS_ROOT));
 
@@ -148,6 +148,39 @@ app.get('/api/search', async (req, res) => {
   } catch (e) { res.status(502).json({ error: e.message }); }
 });
 
+// ── Song search: grabación + álbum/año desde MusicBrainz ──
+app.get('/api/song-search', async (req, res) => {
+  const q = String(req.query.q || '').trim();
+  if (!q) return res.json({ results: [] });
+  const cached = cacheGet('song:' + q);
+  if (cached) return res.json(cached);
+  try {
+    const d = await mbFetch(`https://musicbrainz.org/ws/2/recording/?query=${encodeURIComponent(q)}&fmt=json&limit=12&inc=artist-credits+releases`);
+    const seen = new Set(), results = [];
+    for (const r of (d.recordings || [])) {
+      const artist = (r['artist-credit'] || []).map(a => a.name || (a.artist && a.artist.name)).join(', ');
+      const rels = r.releases || [];
+      const own = rels.find(x => String(x.title).toLowerCase() === String(r.title).toLowerCase());
+      const dated = rels.find(x => x.date && x.status === 'Official');
+      const rel = own || dated || rels[0];
+      const album = rel ? rel.title : '';
+      const year = rel && rel.date ? String(rel.date).slice(0, 4) : (dated && dated.date ? String(dated.date).slice(0, 4) : '');
+      const key = (r.title + '|' + artist + '|' + album).toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      results.push({
+        name: r.title, artist, album, year,
+        cover: rel ? `https://coverartarchive.org/release/${rel.id}/front-500` : null,
+        recording_id: r.id,
+      });
+      if (results.length >= 8) break;
+    }
+    const response = { source: 'musicbrainz', results };
+    cacheSet('song:' + q, response);
+    res.json(response);
+  } catch (e) { res.status(502).json({ error: e.message }); }
+});
+
 // ── Album detail: MBID (UUID) → MusicBrainz + CAA; else Spotify ──
 app.get('/api/album/:id', async (req, res) => {
   const id = req.params.id;
@@ -216,8 +249,14 @@ app.post('/api/render', async (req, res) => {
     let coverFile = null;
     if (cfg.cover) {
       try {
-        const r = await fetch(cfg.cover, { headers: { 'User-Agent': UA } });
-        if (r.ok) { coverFile = 'cover.img'; await writeFile(join(dir, coverFile), Buffer.from(await r.arrayBuffer())); }
+        const dataMatch = /^data:image\/[^;]+;base64,(.*)$/.exec(cfg.cover);
+        if (dataMatch) {
+          coverFile = 'cover.img';
+          await writeFile(join(dir, coverFile), Buffer.from(dataMatch[1], 'base64'));
+        } else {
+          const r = await fetch(cfg.cover, { headers: { 'User-Agent': UA } });
+          if (r.ok) { coverFile = 'cover.img'; await writeFile(join(dir, coverFile), Buffer.from(await r.arrayBuffer())); }
+        }
       } catch {}
     }
     const payload = { ...cfg, cover: coverFile ? '/render-tmp/' + dir.split('/').pop() + '/' + coverFile : null, W, H };

@@ -560,7 +560,10 @@ function renderSong(t){
   ctx.save(); ctx.fillStyle='#d8d8d8'; ctx.font=font(600,40*u);
   ctx.shadowColor=col; ctx.shadowBlur=12*u;
   ctx.fillText(cfg.artist||'',cx,artistY); ctx.restore();
-  const scoreY=artistY+125*u, wordY=scoreY+58*u;
+  const albumLine=[cfg.album, cfg.year && '('+cfg.year+')'].filter(Boolean).join(' ');
+  if(albumLine){ ctx.save(); ctx.fillStyle='rgba(216,216,216,.72)'; ctx.font=font(500,28*u);
+    ctx.fillText(albumLine,cx,artistY+38*u); ctx.restore(); }
+  const scoreY=artistY+(albumLine?150:125)*u, wordY=scoreY+58*u;
   const pulse=1+.07*Math.sin(t*1.6);
   ctx.save(); ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=50*u*pulse; ctx.font=font(900,130*u);
   ctx.fillText(shown.toFixed(1),cx,scoreY); ctx.restore();
@@ -571,6 +574,10 @@ function renderSong(t){
   const takeY=wordY+70*u;
   if(takeLines.length){ ctx.save(); ctx.fillStyle='#d0d0d0'; ctx.font=font(400,38*u,'italic');
     takeLines.forEach((ln,i)=>ctx.fillText(ln,cx,takeY+i*50*u)); ctx.restore(); }
+
+  // fade suave al finalizar
+  const fo=seg(t,Dv-.6,Dv);
+  if(fo>0){ ctx.fillStyle=`rgba(0,0,0,${fo})`; ctx.fillRect(0,0,W,H); }
 }
 
 window.renderAt=function(t){
