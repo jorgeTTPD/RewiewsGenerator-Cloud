@@ -518,7 +518,8 @@ function renderSong(t){
   ctx.save(); ctx.fillStyle='#f0f0f0'; ctx.font=font(800,66*u);
   titleLines.forEach((ln,i)=>ctx.fillText(ln,cx,titleY+i*72*u)); ctx.restore();
   const artistY=titleY+titleLines.length*72*u+6*u;
-  ctx.save(); ctx.fillStyle='#ff2d78'; ctx.font=font(700,42*u);
+  ctx.save(); ctx.fillStyle='#d8d8d8'; ctx.font=font(600,40*u);
+  ctx.shadowColor=col; ctx.shadowBlur=12*u;
   ctx.fillText(cfg.artist||'',cx,artistY); ctx.restore();
   const scoreY=artistY+125*u, wordY=scoreY+58*u;
   const pulse=1+.07*Math.sin(t*1.6);
