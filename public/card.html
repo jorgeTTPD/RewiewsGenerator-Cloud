@@ -415,7 +415,7 @@ function renderVertical(t) {
     ctx.fillText(sc.toFixed(1), W/2, y+120*u*VS);
     ctx.shadowBlur = 0;
     const wp = easeOut(seg(t, 2.4, 3.2));
-    if (wp > 0 && (!N || live.k > 0)) { ctx.globalAlpha = wp; ctx.fillStyle = col; ctx.font = font(700, 40*VS);
+    if (wp > 0 && (!N || live.k > 0)) { ctx.globalAlpha = wp; ctx.fillStyle = col; ctx.font = font(700, 48*VS);
       ctx.fillText(scoreWord(N ? live.score : target0()), W/2, y+158*u*VS); }
     ctx.restore();
   }
