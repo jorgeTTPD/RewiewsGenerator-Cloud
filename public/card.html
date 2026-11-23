@@ -419,7 +419,7 @@ function renderVertical(t) {
       ctx.fillText(scoreWord(N ? live.score : target0()), W/2, y+158*u*VS); }
     ctx.restore();
   }
-  y += scoreH + (listH ? gap : 0);
+  y += scoreH + (listH ? gap + 36*u : 0);
 
   // tracklist paginada con crossfade entre fotogramas
   let listRowsDrawn = nRows;
@@ -465,7 +465,7 @@ function renderVertical(t) {
         if (fade > 0) drawVPage(pg, la, fade);
       }
     }
-    y += listRowsDrawn*rowH;
+    y += listRowsDrawn*rowH + 30*u;
   }
 
   // opinión (opcional: cuenta como 3 unidades dentro del frame)
