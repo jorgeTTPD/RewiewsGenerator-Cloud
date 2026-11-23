@@ -85,7 +85,7 @@ const VM = (() => {
   return { contentW, coverV, gap, rowH, titleLines, titleH, takeLines, takeH,
     rowsPer: Math.max(4, Math.min(14, N || 1, Math.floor(avail / rowH))) };
 })();
-const V_ROWS = Math.min(12, VM.rowsPer, N || 1);
+const V_ROWS = Math.min(9, VM.rowsPer, N || 1);
 const V_PAGES = N ? Math.ceil(N / V_ROWS) : 1;
 const V_ROW_STEP = 0.5, V_PAGE_FADE = 0.6, V_LIST_START = 2.6;
 const V_PAGE_DUR = Math.max(6, V_ROWS * V_ROW_STEP + 1.5);
@@ -405,9 +405,11 @@ function renderVertical(t) {
   y += scoreH + (listH ? gap : 0);
 
   // tracklist paginada con crossfade entre fotogramas
+  let listRowsDrawn = nRows;
   if (nRows) {
     const x0 = (W - V.contentW)/2;
     const page = Math.max(0, Math.min(V_PAGES-1, Math.floor((t-V_LIST_START)/V_STEP)));
+    listRowsDrawn = Math.min(V_ROWS, N - page*V_ROWS);
     const drawVPage = (pg, la, fade) => {
       const start = pg*V_ROWS, end = Math.min(N, start+V_ROWS);
       const rowsTop = y;
@@ -446,7 +448,7 @@ function renderVertical(t) {
         if (fade > 0) drawVPage(pg, la, fade);
       }
     }
-    y += listH;
+    y += listRowsDrawn*rowH;
   }
 
   // opinión
