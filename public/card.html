@@ -482,7 +482,8 @@ function renderVertical(t) {
 // ═══ MODO CANCIÓN: un solo frame 1:1 con ecos ═══
 const SONG_WORDS=['Bad','Bad','Bad','Poor','Meh','Ok','Good','Great','Amazing','Major','Masterpiece'];
 function renderSong(t){
-  const sc=Number(cfg.score)||0, col=scoreColor(sc), Dv=animDur, cx=W/2;
+  const sc=Number(cfg.score)||0, finalCol=scoreColor(sc), Dv=animDur, cx=W/2;
+  const animT=Math.min(5,Dv), shown=sc*easeOut(clamp01(t/animT)), col=scoreColor(shown);
   ctx.clearRect(0,0,W,H); ctx.textAlign='center'; ctx.textBaseline='alphabetic';
   ctx.fillStyle='#0a0a0a'; ctx.fillRect(0,0,W,H);
   if(coverImg){
@@ -499,7 +500,7 @@ function renderSong(t){
   const coverS=Math.min(W*.4,H*.4), coverY=H*.05;
   // efecto de onda seleccionable (determinista, cierra el loop con Dv)
   const wave=cfg.wave||'eco', ph=t/Dv, cy=coverY+coverS/2;
-  ctx.save(); ctx.lineWidth=2*u; ctx.strokeStyle=col; ctx.fillStyle=col;
+  ctx.save(); ctx.lineWidth=2*u; ctx.strokeStyle=finalCol; ctx.fillStyle=finalCol;
   if(wave==='eco'){
     for(let r=0;r<3;r++){
       const q=((ph)*3 + r/3)%1;
@@ -534,9 +535,19 @@ function renderSong(t){
   }
   ctx.restore();
 
-  const breath=1+.008*Math.sin(t*.8);
+  // panel glass translúcido sobre el fondo (estilo cristal)
+  const gm=26*u;
+  const gpanel=ctx.createLinearGradient(0,gm,0,H-gm);
+  gpanel.addColorStop(0,'rgba(255,255,255,.10)');
+  gpanel.addColorStop(1,'rgba(255,255,255,.035)');
+  ctx.fillStyle=gpanel; rr(gm,gm,W-2*gm,H-2*gm,34*u); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.16)'; ctx.lineWidth=2*u; ctx.stroke();
+
+  // portada latiendo: escala + halo que suben y bajan
+  const beat=Math.sin(t*Math.PI);
+  const breath=1+.022*beat;
   ctx.save(); ctx.translate(cx,coverY+coverS/2); ctx.scale(breath,breath); ctx.translate(-cx,-(coverY+coverS/2));
-  ctx.shadowColor=col+'66'; ctx.shadowBlur=45*u;
+  ctx.shadowColor=finalCol+'88'; ctx.shadowBlur=45*u+25*u*beat;
   if(coverImg){ rr(cx-coverS/2,coverY,coverS,coverS,24*u); ctx.save(); ctx.clip(); ctx.drawImage(coverImg,cx-coverS/2,coverY,coverS,coverS); ctx.restore(); }
   else { const gg=ctx.createLinearGradient(0,coverY,0,coverY+coverS); gg.addColorStop(0,'#2a0a1a'); gg.addColorStop(1,'#1a0a2a'); ctx.fillStyle=gg; rr(cx-coverS/2,coverY,coverS,coverS,24*u); ctx.fill(); }
   ctx.shadowBlur=0; ctx.restore();
@@ -552,9 +563,9 @@ function renderSong(t){
   const scoreY=artistY+125*u, wordY=scoreY+58*u;
   const pulse=1+.07*Math.sin(t*1.6);
   ctx.save(); ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=50*u*pulse; ctx.font=font(900,130*u);
-  ctx.fillText(sc.toFixed(1),cx,scoreY); ctx.restore();
+  ctx.fillText(shown.toFixed(1),cx,scoreY); ctx.restore();
   ctx.save(); ctx.fillStyle=col; ctx.font=font(700,40*u);
-  ctx.fillText(SONG_WORDS[Math.max(0,Math.min(10,Math.floor(sc)))],cx,wordY); ctx.restore();
+  ctx.fillText(SONG_WORDS[Math.max(0,Math.min(10,Math.floor(shown)))],cx,wordY); ctx.restore();
 
   const takeLines=cfg.take?vWrap('“'+cfg.take+'”',W*.86,font(400,38*u,'italic'),4):[];
   const takeY=wordY+70*u;
