@@ -144,7 +144,7 @@ const pageDur=Math.max(6,rowsPer*ROW_STEP+2.2);
 const PAGE_FADE=0.35, STEP=pageDur-PAGE_FADE;
 const tOf=i=>LIST_START+Math.floor(i/rowsPer)*STEP+(i%rowsPer)*ROW_STEP+0.15;
 let listEnd=N?tOf(N-1):0;
-const TAIL=Math.max(17, (Number(cfg.duration)||10)+7);  // 10 s base + 7 s extra para apreciar el resultado
+const TAIL=3;
 const animDur=Math.max(listEnd, vListEnd) + TAIL;
 
 let coverImg=null; window.__ready=false;
@@ -416,10 +416,10 @@ function renderVertical(t) {
     ctx.shadowBlur = 0;
     const wp = easeOut(seg(t, 2.4, 3.2));
     if (wp > 0 && (!N || live.k > 0)) { ctx.globalAlpha = wp; ctx.fillStyle = col; ctx.font = font(700, 48*VS);
-      ctx.fillText(scoreWord(N ? live.score : target0()), W/2, y+158*u*VS); }
+      ctx.fillText(scoreWord(N ? live.score : target0()), W/2, y+178*u*VS); }
     ctx.restore();
   }
-  y += scoreH + (listH ? gap + 36*u : 0);
+  y += scoreH + (listH ? gap + 56*u : 0);
 
   // tracklist paginada con crossfade entre fotogramas
   let listRowsDrawn = nRows;
