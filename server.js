@@ -237,7 +237,10 @@ app.get('/api/album/:id', async (req, res) => {
 });
 
 // ── Render: card.html frames via headless Chromium → ffmpeg MP4 ──
-const DIMS = { '9:16': [1080, 1920], '1:1': [1080, 1080], '16:9': [1920, 1080] };
+const DIMS = {
+  '9:16': [1080, 1920], '1:1': [1080, 1080], '16:9': [1920, 1080],
+  '9:16@2k': [1440, 2560], '1:1@2k': [2160, 2160], '16:9@2k': [2560, 1440],
+};
 
 app.post('/api/render', async (req, res) => {
   const cfg = req.body || {};

@@ -18,7 +18,7 @@ Repo: https://github.com/jorgeTTPD/RewiewsGenerator
   - Efectos de fondo seleccionables: **eco**, **onda**, **barras**, **órbitas** o **sin animación**.
   - Duración elegible: 5 / 8 / 10 / 15 / 30 s.
 - Render determinista: cada frame es función del tiempo, sin audio real.
-- Salida: MP4 H.264, 30 fps (1080×1080 / 1080×1920 / 1920×1080).
+- Salida: MP4 H.264, 30 fps. Calidad seleccionable: Full HD (1080×1080 / 1080×1920 / 1920×1080) o **2K** (2160×2160 / 1440×2560 / 2560×1440).
 
 ## Requisitos
 

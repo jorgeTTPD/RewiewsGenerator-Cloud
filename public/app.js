@@ -111,7 +111,7 @@ $('#render-btn').addEventListener('click', async () => {
   const cfg = {
     album: current.name, artist: current.artist, cover: current.cover,
     score: $('#e-score').value, take: $('#e-take').value, user: $('#e-user').value,
-    aspect: $('#e-aspect').value,
+    aspect: $('#e-aspect').value + ($('#e-quality').value === '2k' ? '@2k' : ''),
     style: $('#e-style').value,
     tracks,
   };
@@ -205,7 +205,8 @@ $('#song-render-btn').addEventListener('click', async () => {
     cover: localCover || $('#s-cover').value.trim(), score: $('#s-score').value,
     take: $('#s-take').value.trim(),
     album: $('#s-album').value, year: $('#s-year').value,
-    wave: $('#s-wave').value, duration: $('#s-duration').value, aspect: $('#s-aspect').value, tracks: [],
+    wave: $('#s-wave').value, duration: $('#s-duration').value,
+    aspect: $('#s-aspect').value + ($('#s-quality').value === '2k' ? '@2k' : ''), tracks: [],
   };
   try {
     const r = await fetch('/api/render', {
