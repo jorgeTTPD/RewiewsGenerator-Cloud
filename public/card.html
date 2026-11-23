@@ -23,7 +23,7 @@ cv.width = W; cv.height = H;
 let ctx = cv.getContext('2d');
 const u = Math.min(W, H) / 1080;
 
-const WORDS = ['Bad','Terrible','Horrible','Bad','Poor','Meh','Ok','Good','Great','Major','Masterpiece'];
+const WORDS = ['Bad','Terrible','Horrible','Bad','Poor','Meh','Ok','Good','Great','Iconic','Masterpiece'];
 // rangos de color: peor = rojo, mejor = rosa neón
 const STOPS = [
   [0,'#ef4444'],[1,'#f05a3a'],[2,'#f97316'],[3,'#fbbf24'],[4,'#facc15'],[5,'#a3e635'],
@@ -480,22 +480,22 @@ function renderVertical(t) {
 }
 
 // ═══ MODO CANCIÓN: un solo frame 1:1 con ecos ═══
-const SONG_WORDS=['Bad','Bad','Bad','Poor','Meh','Ok','Good','Great','Amazing','Major','Masterpiece'];
+const SONG_WORDS=['Bad','Bad','Bad','Poor','Meh','Ok','Good','Great','Amazing','Iconic','Masterpiece'];
 function renderSong(t){
   const sc=Number(cfg.score)||0, finalCol=scoreColor(sc), Dv=animDur, cx=W/2;
   const animT=Math.min(5,Dv), shown=sc*easeOut(clamp01(t/animT)), col=scoreColor(shown);
   ctx.clearRect(0,0,W,H); ctx.textAlign='center'; ctx.textBaseline='alphabetic';
   ctx.fillStyle='#0a0a0a'; ctx.fillRect(0,0,W,H);
   if(coverImg){
-    ctx.save(); ctx.globalAlpha=.42; ctx.filter=`blur(${Math.round(80*u)}px)`;
+    ctx.save(); ctx.globalAlpha=.58; ctx.filter=`blur(${Math.round(60*u)}px)`;
     const sz=Math.max(W,H)*1.5, dr=Math.sin(t*.3)*12*u;
     ctx.drawImage(coverImg,(W-sz)/2+dr,(H-sz)/2-dr,sz,sz);
     ctx.restore(); ctx.filter='none';
   }
   const g=ctx.createRadialGradient(W*.5,H*.45,0,W*.5,H*.45,Math.max(W,H)*.8);
-  g.addColorStop(0,'rgba(176,38,255,.16)'); g.addColorStop(1,'rgba(0,0,0,0)');
+  g.addColorStop(0,'rgba(176,38,255,.22)'); g.addColorStop(1,'rgba(0,0,0,0)');
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='rgba(8,5,12,.66)'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(8,5,12,.48)'; ctx.fillRect(0,0,W,H);
 
   const coverS=Math.min(W*.4,H*.4), coverY=H*.05;
   // efecto de onda seleccionable (determinista, cierra el loop con Dv)
@@ -538,8 +538,8 @@ function renderSong(t){
   // panel glass translúcido sobre el fondo (estilo cristal)
   const gm=26*u;
   const gpanel=ctx.createLinearGradient(0,gm,0,H-gm);
-  gpanel.addColorStop(0,'rgba(255,255,255,.10)');
-  gpanel.addColorStop(1,'rgba(255,255,255,.035)');
+  gpanel.addColorStop(0,'rgba(255,255,255,.13)');
+  gpanel.addColorStop(1,'rgba(255,255,255,.06)');
   ctx.fillStyle=gpanel; rr(gm,gm,W-2*gm,H-2*gm,34*u); ctx.fill();
   ctx.strokeStyle='rgba(255,255,255,.16)'; ctx.lineWidth=2*u; ctx.stroke();
 
@@ -555,6 +555,7 @@ function renderSong(t){
   const titleLines=vWrap(cfg.title||cfg.album||'',W*.9,font(800,66*u),2);
   const titleY=coverY+coverS+78*u;
   ctx.save(); ctx.fillStyle='#f0f0f0'; ctx.font=font(800,66*u);
+  ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=18*u;
   titleLines.forEach((ln,i)=>ctx.fillText(ln,cx,titleY+i*72*u)); ctx.restore();
   const artistY=titleY+titleLines.length*72*u+6*u;
   ctx.save(); ctx.fillStyle='#d8d8d8'; ctx.font=font(600,40*u);
@@ -573,6 +574,7 @@ function renderSong(t){
   const takeLines=cfg.take?vWrap('“'+cfg.take+'”',W*.86,font(400,38*u,'italic'),4):[];
   const takeY=wordY+70*u;
   if(takeLines.length){ ctx.save(); ctx.fillStyle='#d0d0d0'; ctx.font=font(400,38*u,'italic');
+    ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=16*u;
     takeLines.forEach((ln,i)=>ctx.fillText(ln,cx,takeY+i*50*u)); ctx.restore(); }
 
   // fade suave al finalizar
