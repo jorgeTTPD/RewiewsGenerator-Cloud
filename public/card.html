@@ -251,7 +251,7 @@ function drawCapsule(cx,cy,score,col,alpha,label){
   else if(isGlass){ ctx.fillStyle=col+'33'; rr(cx-w/2,cy-h/2,w,h,h/2); ctx.fill();
     ctx.strokeStyle=col; ctx.lineWidth=2.5*u; ctx.stroke(); }
   else { rr(cx-w/2,cy-h/2,w,h,h/2); ctx.fill(); }
-  ctx.fillStyle=isSolid?'#0a0a0a':(isGlass?col:'#0a0a0a');
+  ctx.fillStyle=isGlass?'#f5f5f5':'#0a0a0a';
   ctx.font=font(900,34); ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.fillText(shortWord(score),cx,cy+1*u);
   ctx.textBaseline='alphabetic'; ctx.restore();
