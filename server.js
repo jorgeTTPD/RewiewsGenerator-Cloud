@@ -20,6 +20,24 @@ app.use('/render-tmp', express.static(RENDERS_ROOT));
 const UA = 'ratings-video-engine/1.0 (personal project; music metadata via MusicBrainz/CAA)';
 const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
+const cache = new Map();
+const cacheGet = k => { const v = cache.get(k); if (v && v.exp > Date.now()) return v.val; cache.delete(k); return null; };
+const cacheSet = (k, val, ttl = 300000) => cache.set(k, { val, exp: Date.now() + ttl });
+
+function pickBestRelease(list, groupYear) {
+  if (!list || !list.length) return null;
+  const scored = list.map(r => {
+    let s = 0;
+    if (r.status === 'Official') s += 6;
+    s += Math.min(12, Number(r['track-count'] || 0) / 8);
+    if (r.country === 'US' || r.country === 'GB') s += 1.5;
+    if (groupYear && r.date && String(r.date).startsWith(groupYear)) s += 2;
+    return { r, s };
+  });
+  scored.sort((a, b) => b.s - a.s);
+  return scored[0].r;
+}
+
 const FEAT_RE = /\b(feat\.?|featuring|ft\.?)\b/i;
 function withFeats(base, mainArtists, credits) {
   if (!base || FEAT_RE.test(base)) return base;
@@ -84,6 +102,8 @@ async function spotifyToken() {
 app.get('/api/search', async (req, res) => {
   const q = String(req.query.q || '').trim();
   if (!q) return res.json({ results: [] });
+  const cached = cacheGet('search:' + q);
+  if (cached) return res.json(cached);
   try {
     const tok = await spotifyToken();
     if (tok) {
@@ -92,7 +112,7 @@ app.get('/api/search', async (req, res) => {
       });
       if (!r.ok) throw new Error('spotify search ' + r.status);
       const d = await r.json();
-      return res.json({
+      const response = {
         source: 'spotify',
         results: ((d.albums || {}).items || []).map(a => ({
           kind: 'album', name: a.name,
@@ -101,20 +121,30 @@ app.get('/api/search', async (req, res) => {
           cover: (a.images || [])[0]?.url || null,
           spotify_id: a.id,
         })),
-      });
+      };
+      cacheSet('search:' + q, response);
+      return res.json(response);
     }
-    const d = await mbFetch(`https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(q)}&fmt=json&limit=25`);
+    const d = await mbFetch(`https://musicbrainz.org/ws/2/release-group/?query=${encodeURIComponent(q)}&fmt=json&limit=20`);
     const seen = new Set();
     const results = [];
-    for (const r of (d.releases || [])) {
-      const artist = (r['artist-credit'] || []).map(a => a.name).join(', ');
-      const key = (r.title + '|' + artist).toLowerCase();
+    for (const rg of (d['release-groups'] || [])) {
+      if (rg['primary-type'] && !['Album', 'EP'].includes(rg['primary-type'])) continue;
+      const artist = (rg['artist-credit'] || []).map(a => a.name || (a.artist && a.artist.name)).join(', ');
+      const key = (rg.title + '|' + artist).toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
-      results.push({ kind: 'album', name: r.title, artist, year: (r.date || '').slice(0, 4), cover: null, mbid: r.id });
+      results.push({
+        kind: 'album', name: rg.title, artist,
+        year: (rg['first-release-date'] || '').slice(0, 4),
+        cover: `https://coverartarchive.org/release-group/${rg.id}/front-250`,
+        mbid: rg.id, rgid: rg.id, type: rg['primary-type'] || '',
+      });
       if (results.length >= 10) break;
     }
-    res.json({ source: 'musicbrainz', results });
+    const response = { source: 'musicbrainz', results };
+    cacheSet('search:' + q, response);
+    res.json(response);
   } catch (e) { res.status(502).json({ error: e.message }); }
 });
 
@@ -123,15 +153,25 @@ app.get('/api/album/:id', async (req, res) => {
   const id = req.params.id;
   try {
     if (isUuid(id)) {
-      const d = await mbFetch(`https://musicbrainz.org/ws/2/release/${id}?fmt=json&inc=artist-credits+recordings+labels`);
-      const cover = await caaCover(id);
+      const cachedAlbum = cacheGet('album:' + id);
+      if (cachedAlbum) return res.json(cachedAlbum);
+      let releaseId = id, rgid = null;
+      try {
+        const rg = await mbFetch(`https://musicbrainz.org/ws/2/release-group/${id}?fmt=json&inc=releases+artist-credits`);
+        rgid = rg.id;
+        const best = pickBestRelease(rg.releases || [], (rg['first-release-date'] || '').slice(0, 4));
+        if (best) releaseId = best.id;
+      } catch {}
+      const d = await mbFetch(`https://musicbrainz.org/ws/2/release/${releaseId}?fmt=json&inc=artist-credits+recordings+labels`);
+      const cover = await caaCover(releaseId);
       const albumArtists = (d['artist-credit'] || []).map(a => a.name);
-      return res.json({
+      const out = {
         name: d.title,
         artist: albumArtists.join(', '),
         year: (d.date || '').slice(0, 4),
         cover,
-        mbid: id,
+        mbid: releaseId,
+        rgid,
         tracks: ((d.media || []).flatMap(m => m.tracks || [])).map(t => ({
           name: withFeats(t.title, albumArtists, [
             ...(t['artist-credit'] || []),
@@ -139,7 +179,9 @@ app.get('/api/album/:id', async (req, res) => {
           ]),
           length_ms: t.length,
         })),
-      });
+      };
+      cacheSet('album:' + id, out);
+      return res.json(out);
     }
     const tok = await spotifyToken();
     if (!tok) return res.status(400).json({ error: 'Spotify credentials not configured and id is not a MusicBrainz UUID' });
