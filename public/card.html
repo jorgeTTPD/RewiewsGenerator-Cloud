@@ -531,17 +531,6 @@ function renderSong(t){
   const takeY=wordY+70*u;
   if(takeLines.length){ ctx.save(); ctx.fillStyle='#d0d0d0'; ctx.font=font(400,38*u,'italic');
     takeLines.forEach((ln,i)=>ctx.fillText(ln,cx,takeY+i*50*u)); ctx.restore(); }
-  const userY=takeY+(takeLines.length?takeLines.length*50*u+35*u:30*u);
-  if(cfg.user){ ctx.save(); ctx.fillStyle='#ff2d78'; ctx.font=font(700,34*u);
-    ctx.fillText(cfg.user,cx,userY); ctx.restore(); }
-  const badgeY=userY+56*u;
-  if(badgeY<H-18*u){
-    ctx.save(); ctx.globalAlpha=.85; ctx.font=font(700,22*u);
-    const label='RATE · TAKE · SHARE', tw=ctx.measureText(label).width;
-    ctx.fillStyle='#8a8a8a'; ctx.fillText(label,cx+8*u,badgeY);
-    ctx.fillStyle='#ff2d78'; ctx.beginPath(); ctx.arc(cx+8*u-tw/2-14*u,badgeY-8*u,5*u,0,Math.PI*2); ctx.fill();
-    ctx.restore();
-  }
 }
 
 window.renderAt=function(t){
