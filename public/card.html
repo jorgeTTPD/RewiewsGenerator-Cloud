@@ -85,7 +85,7 @@ const VM = (() => {
   return { contentW, coverV, gap, rowH, titleLines, titleH, takeLines, takeH,
     rowsPer: Math.max(4, Math.min(14, N || 1, Math.floor(avail / rowH))) };
 })();
-const V_ROWS = VM.rowsPer;
+const V_ROWS = Math.min(12, VM.rowsPer, N || 1);
 const V_PAGES = N ? Math.ceil(N / V_ROWS) : 1;
 const V_ROW_STEP = 0.5, V_PAGE_FADE = 0.6, V_LIST_START = 2.6;
 const V_PAGE_DUR = Math.max(6, V_ROWS * V_ROW_STEP + 1.5);
@@ -356,8 +356,7 @@ function renderVertical(t) {
   const listH = nRows ? nRows*rowH : 0;
   const totalH = M.coverV + gap + titleH + artistH + gap + scoreH +
                  (listH ? gap + listH : 0) + (takeH ? gap + takeH : 0) + gap;
-  let y = Math.round((H - totalH)/2);
-  if (y < 30*u) y = Math.round(30*u);
+  let y = Math.round(30*u);
 
   // portada
   const cp = easeOut(seg(t, .15, 1.4));
@@ -411,7 +410,7 @@ function renderVertical(t) {
     const page = Math.max(0, Math.min(V_PAGES-1, Math.floor((t-V_LIST_START)/V_STEP)));
     const drawVPage = (pg, la, fade) => {
       const start = pg*V_ROWS, end = Math.min(N, start+V_ROWS);
-      const rowsTop = y + Math.max(0, (nRows-(end-start))*rowH)/2;
+      const rowsTop = y;
       const revealBase = pg > 0 ? V_PAGE_FADE/2 : 0;
       for (let i=start; i<end; i++) {
         const idx = i-start;
