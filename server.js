@@ -1,0 +1,189 @@
+import express from 'express';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+const RENDERS_ROOT = join(tmpdir(), 'rve-renders');
+await mkdir(RENDERS_ROOT, { recursive: true });
+
+app.use(express.json({ limit: '2mb' }));
+app.use(express.static(join(__dirname, 'public')));
+app.use('/render-tmp', express.static(RENDERS_ROOT));
+
+const UA = 'ratings-video-engine/1.0 (personal project; music metadata via MusicBrainz/CAA)';
+const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+
+// ── MusicBrainz: serialize requests, >=1.1s apart (their rate limit) ──
+let mbLast = 0;
+async function mbFetch(url) {
+  for (let attempt = 0; ; attempt++) {
+    const wait = mbLast + 1100 - Date.now();
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    mbLast = Date.now();
+    const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+    if (r.status === 503 && attempt < 2) { await new Promise(res => setTimeout(res, 1500)); continue; }
+    if (!r.ok) throw new Error('musicbrainz ' + r.status);
+    return r.json();
+  }
+}
+
+async function caaCover(mbid) {
+  try {
+    const r = await fetch(`https://coverartarchive.org/release/${mbid}/`, {
+      headers: { 'User-Agent': UA, Accept: 'application/json' },
+    });
+    if (!r.ok) return null;
+    const d = await r.json();
+    const img = (d.images || []).find(i => i.front) || (d.images || [])[0];
+    if (!img) return null;
+    return img.thumbnails?.['500'] || img.thumbnails?.large || img.image;
+  } catch { return null; }
+}
+
+// ── Spotify (optional; only if credentials are set) ──
+let spTok = { token: null, exp: 0 };
+async function spotifyToken() {
+  if (spTok.token && Date.now() < spTok.exp) return spTok.token;
+  const cid = process.env.SPOTIFY_CLIENT_ID, sec = process.env.SPOTIFY_CLIENT_SECRET;
+  if (!cid || !sec) return null;
+  const r = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Authorization: 'Basic ' + Buffer.from(cid + ':' + sec).toString('base64'),
+    },
+    body: 'grant_type=client_credentials',
+  });
+  if (!r.ok) throw new Error('spotify token ' + r.status);
+  const d = await r.json();
+  spTok = { token: d.access_token, exp: Date.now() + (d.expires_in - 30) * 1000 };
+  return spTok.token;
+}
+
+// ── Search: Spotify if configured, else MusicBrainz (no key needed) ──
+app.get('/api/search', async (req, res) => {
+  const q = String(req.query.q || '').trim();
+  if (!q) return res.json({ results: [] });
+  try {
+    const tok = await spotifyToken();
+    if (tok) {
+      const r = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(q)}&type=album&limit=10`, {
+        headers: { Authorization: 'Bearer ' + tok },
+      });
+      if (!r.ok) throw new Error('spotify search ' + r.status);
+      const d = await r.json();
+      return res.json({
+        source: 'spotify',
+        results: ((d.albums || {}).items || []).map(a => ({
+          kind: 'album', name: a.name,
+          artist: (a.artists || []).map(x => x.name).join(', '),
+          year: (a.release_date || '').slice(0, 4),
+          cover: (a.images || [])[0]?.url || null,
+          spotify_id: a.id,
+        })),
+      });
+    }
+    const d = await mbFetch(`https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(q)}&fmt=json&limit=25`);
+    const seen = new Set();
+    const results = [];
+    for (const r of (d.releases || [])) {
+      const artist = (r['artist-credit'] || []).map(a => a.name).join(', ');
+      const key = (r.title + '|' + artist).toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      results.push({ kind: 'album', name: r.title, artist, year: (r.date || '').slice(0, 4), cover: null, mbid: r.id });
+      if (results.length >= 10) break;
+    }
+    res.json({ source: 'musicbrainz', results });
+  } catch (e) { res.status(502).json({ error: e.message }); }
+});
+
+// ── Album detail: MBID (UUID) → MusicBrainz + CAA; else Spotify ──
+app.get('/api/album/:id', async (req, res) => {
+  const id = req.params.id;
+  try {
+    if (isUuid(id)) {
+      const d = await mbFetch(`https://musicbrainz.org/ws/2/release/${id}?fmt=json&inc=artist-credits+recordings+labels`);
+      const cover = await caaCover(id);
+      return res.json({
+        name: d.title,
+        artist: (d['artist-credit'] || []).map(a => a.name).join(', '),
+        year: (d.date || '').slice(0, 4),
+        cover,
+        mbid: id,
+        tracks: ((d.media || []).flatMap(m => m.tracks || [])).map(t => ({ name: t.title, length_ms: t.length })),
+      });
+    }
+    const tok = await spotifyToken();
+    if (!tok) return res.status(400).json({ error: 'Spotify credentials not configured and id is not a MusicBrainz UUID' });
+    const r = await fetch(`https://api.spotify.com/v1/albums/${id}`, { headers: { Authorization: 'Bearer ' + tok } });
+    if (!r.ok) throw new Error('spotify album ' + r.status);
+    const a = await r.json();
+    res.json({
+      name: a.name,
+      artist: (a.artists || []).map(x => x.name).join(', '),
+      year: (a.release_date || '').slice(0, 4),
+      cover: (a.images || [])[0]?.url || null,
+      spotify_id: a.id,
+      tracks: ((a.tracks || {}).items || []).map(t => ({ name: t.name, length_ms: t.duration_ms })),
+    });
+  } catch (e) { res.status(502).json({ error: e.message }); }
+});
+
+// ── Render: card.html frames via headless Chromium → ffmpeg MP4 ──
+const DIMS = { '9:16': [1080, 1920], '1:1': [1080, 1080], '16:9': [1920, 1080] };
+
+app.post('/api/render', async (req, res) => {
+  const cfg = req.body || {};
+  const [W, H] = DIMS[cfg.aspect] || DIMS['1:1'];
+  const fps = 30;
+  let dir = null, browser = null;
+  try {
+    dir = await mkdtemp(join(RENDERS_ROOT, 'job-'));
+    let coverFile = null;
+    if (cfg.cover) {
+      try {
+        const r = await fetch(cfg.cover, { headers: { 'User-Agent': UA } });
+        if (r.ok) { coverFile = 'cover.img'; await writeFile(join(dir, coverFile), Buffer.from(await r.arrayBuffer())); }
+      } catch {}
+    }
+    const payload = { ...cfg, cover: coverFile ? '/render-tmp/' + dir.split('/').pop() + '/' + coverFile : null, W, H };
+
+    browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    const page = await browser.newPage({ viewport: { width: W, height: H } });
+    await page.goto(`http://localhost:${PORT}/card.html?cfg=${encodeURIComponent(JSON.stringify(payload))}`);
+    await page.waitForFunction('window.__ready === true', null, { timeout: 20000 });
+    const duration = Math.max(4, Math.min(60, await page.evaluate('window.__animDuration()')));
+    const frames = Math.round(duration * fps);
+    const canvas = page.locator('#card');
+    for (let i = 0; i < frames; i++) {
+      await page.evaluate(t => window.renderAt(t), i / fps);
+      await canvas.screenshot({ path: join(dir, `f_${String(i).padStart(4, '0')}.png`) });
+    }
+    await browser.close(); browser = null;
+
+    const out = join(dir, 'out.mp4');
+    await new Promise((resolve, reject) => {
+      const ff = spawn('ffmpeg', ['-y', '-framerate', String(fps), '-i', join(dir, 'f_%04d.png'),
+        '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium',
+        '-movflags', '+faststart', out]);
+      ff.on('error', reject);
+      ff.on('exit', c => c === 0 ? resolve() : reject(new Error('ffmpeg exit ' + c)));
+    });
+    res.setHeader('Content-Type', 'video/mp4');
+    res.sendFile(out, async () => { await rm(dir, { recursive: true, force: true }).catch(() => {}); });
+  } catch (e) {
+    if (browser) await browser.close().catch(() => {});
+    if (dir) await rm(dir, { recursive: true, force: true }).catch(() => {});
+    if (!res.headersSent) res.status(500).json({ error: e.message });
+  }
+});
+
+app.listen(PORT, () => console.log(`ratings-video-engine → http://localhost:${PORT}`));
