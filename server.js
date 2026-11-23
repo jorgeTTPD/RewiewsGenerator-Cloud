@@ -20,6 +20,19 @@ app.use('/render-tmp', express.static(RENDERS_ROOT));
 const UA = 'ratings-video-engine/1.0 (personal project; music metadata via MusicBrainz/CAA)';
 const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
+const FEAT_RE = /\b(feat\.?|featuring|ft\.?)\b/i;
+function withFeats(base, mainArtists, credits) {
+  if (!base || FEAT_RE.test(base)) return base;
+  const main = new Set((mainArtists || []).map(a => String(a).toLowerCase()));
+  const feats = [];
+  for (const c of credits || []) {
+    const name = (c.artist && c.artist.name) || c.name;
+    if (!name || main.has(String(name).toLowerCase())) continue;
+    if (!feats.includes(name)) feats.push(name);
+  }
+  return feats.length ? `${base} (feat. ${feats.join(', ')})` : base;
+}
+
 // ── MusicBrainz: serialize requests, >=1.1s apart (their rate limit) ──
 let mbLast = 0;
 async function mbFetch(url) {
@@ -112,13 +125,20 @@ app.get('/api/album/:id', async (req, res) => {
     if (isUuid(id)) {
       const d = await mbFetch(`https://musicbrainz.org/ws/2/release/${id}?fmt=json&inc=artist-credits+recordings+labels`);
       const cover = await caaCover(id);
+      const albumArtists = (d['artist-credit'] || []).map(a => a.name);
       return res.json({
         name: d.title,
-        artist: (d['artist-credit'] || []).map(a => a.name).join(', '),
+        artist: albumArtists.join(', '),
         year: (d.date || '').slice(0, 4),
         cover,
         mbid: id,
-        tracks: ((d.media || []).flatMap(m => m.tracks || [])).map(t => ({ name: t.title, length_ms: t.length })),
+        tracks: ((d.media || []).flatMap(m => m.tracks || [])).map(t => ({
+          name: withFeats(t.title, albumArtists, [
+            ...(t['artist-credit'] || []),
+            ...((t.recording && t.recording['artist-credit']) || []),
+          ]),
+          length_ms: t.length,
+        })),
       });
     }
     const tok = await spotifyToken();
@@ -126,13 +146,17 @@ app.get('/api/album/:id', async (req, res) => {
     const r = await fetch(`https://api.spotify.com/v1/albums/${id}`, { headers: { Authorization: 'Bearer ' + tok } });
     if (!r.ok) throw new Error('spotify album ' + r.status);
     const a = await r.json();
+    const albumArtists = (a.artists || []).map(x => x.name);
     res.json({
       name: a.name,
-      artist: (a.artists || []).map(x => x.name).join(', '),
+      artist: albumArtists.join(', '),
       year: (a.release_date || '').slice(0, 4),
       cover: (a.images || [])[0]?.url || null,
       spotify_id: a.id,
-      tracks: ((a.tracks || {}).items || []).map(t => ({ name: t.name, length_ms: t.duration_ms })),
+      tracks: ((a.tracks || {}).items || []).map(t => ({
+        name: withFeats(t.name, albumArtists, t.artists || []),
+        length_ms: t.duration_ms,
+      })),
     });
   } catch (e) { res.status(502).json({ error: e.message }); }
 });

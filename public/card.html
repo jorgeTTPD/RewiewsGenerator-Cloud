@@ -69,6 +69,36 @@ const isSolid = STYLE==='solid';
 const isVertical = STYLE==='vertical';
 const ACCENT = STYLE==='album'?albumColor() : (STYLE==='sunset'?'#fb923c' : isGlass?'#7dd3fc' : '#ff2d95');
 
+// ── vertical: layout + timeline paginado ──
+const VM = (() => {
+  const contentW = Math.round(W * 0.84);
+  const coverV = Math.round(Math.min(W * 0.56, 560 * u));
+  const gap = 22 * u, rowH = 52 * u;
+  const titleLines = vWrap(cfg.album, contentW, font(800, 58), 2);
+  const titleH = titleLines.length * 66 * u;
+  const takeLines = cfg.take ? vWrap('“'+cfg.take+'”', contentW, font(400, 40, 'italic'), 4) : [];
+  const takeH = takeLines.length * 54 * u;
+  const fixed = coverV + gap + titleH + 46*u + gap + 150*u +
+                (takeH ? gap + takeH : 0) + gap + 30*u + 46*u;
+  const avail = H - 60*u - fixed;
+  return { contentW, coverV, gap, rowH, titleLines, titleH, takeLines, takeH,
+    rowsPer: Math.max(4, Math.min(14, N || 1, Math.floor(avail / rowH))) };
+})();
+const V_ROWS = VM.rowsPer;
+const V_PAGES = N ? Math.ceil(N / V_ROWS) : 1;
+const V_ROW_STEP = 0.5, V_PAGE_FADE = 0.35, V_LIST_START = 2.6;
+const V_PAGE_DUR = Math.max(6, V_ROWS * V_ROW_STEP + 1.5);
+const V_STEP = V_PAGE_DUR - V_PAGE_FADE;
+const tOfV = i => V_LIST_START + Math.floor(i / V_ROWS) * V_STEP + (i % V_ROWS) * V_ROW_STEP + 0.15;
+const vListEnd = N ? tOfV(N - 1) : 0;
+function vLive(t){
+  let k = 0; while (k < N && t >= tOfV(k)) k++;
+  if (!k) return { k: 0, score: 0 };
+  const target = mean(k), t0 = tOfV(k - 1);
+  const prev = k > 1 ? mean(k - 1) : 0;
+  return { k, score: prev + (target - prev) * easeOut(seg(t, t0, t0 + .45)) };
+}
+
 // ── timeline ──
 const LIST_START=2.6, ROW_STEP=0.55;
 
@@ -95,7 +125,7 @@ const PAGE_FADE=0.35, STEP=pageDur-PAGE_FADE;
 const tOf=i=>LIST_START+Math.floor(i/rowsPer)*STEP+(i%rowsPer)*ROW_STEP+0.15;
 let listEnd=N?tOf(N-1):0;
 const TAIL=Math.max(17, (Number(cfg.duration)||10)+7);  // 10 s base + 7 s extra para apreciar el resultado
-const animDur=listEnd + TAIL;
+const animDur=Math.max(listEnd, vListEnd) + TAIL;
 
 let coverImg=null; window.__ready=false;
 let bgCache=null;   // fondo precalculado: el blur por frame era prohibitivo
@@ -301,7 +331,6 @@ function vEllipsize(text, maxWidth, fnt) {
   return s + '…';
 }
 function renderVertical(t) {
-  const p = t / animDur;
   ctx.clearRect(0, 0, W, H);
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0, 0, W, H);
@@ -316,24 +345,20 @@ function renderVertical(t) {
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
   ctx.fillStyle = 'rgba(8,5,12,.72)'; ctx.fillRect(0, 0, W, H);
-  const gap = 22*u;
-  const titleLines = vWrap(cfg.album, V.contentW, font(800, 58), 2);
-  const titleH = titleLines.length * 66*u;
-  const artistH = 46*u;
-  const scoreH = 150*u;
-  const takeLines = cfg.take ? vWrap('“'+cfg.take+'”', V.contentW, font(400, 40, 'italic'), 4) : [];
-  const takeH = takeLines.length * 54*u;
-  const userH = 0;   // usuario oculto a pedido
-  const badgeH = 0;  // badge oculto a pedido
-  const rowH = 52*u;
-  const nRows = Math.min(N, 14);
+
+  const M = VM, gap = M.gap, rowH = M.rowH;
+  const titleLines = M.titleLines, titleH = M.titleH;
+  const artistH = 46*u, scoreH = 150*u;
+  const takeLines = M.takeLines, takeH = M.takeH;
+  const nRows = V_ROWS;
   const listH = nRows ? 46*u + nRows*rowH : 0;
-  const totalH = V.cover + gap + titleH + artistH + gap + scoreH +
-                 (listH ? gap + listH : 0) + (takeH ? gap + takeH : 0) +
-                 (userH ? gap*.7 + userH : 0) + gap + badgeH;
+  const totalH = M.coverV + gap + titleH + artistH + gap + scoreH +
+                 (listH ? gap + listH : 0) + (takeH ? gap + takeH : 0) + gap;
   let y = Math.round((H - totalH)/2);
   if (y < 30*u) y = Math.round(30*u);
-  const cp = easeOut(seg(p, .03, .16));
+
+  // portada
+  const cp = easeOut(seg(t, .15, 1.4));
   if (cp > 0) {
     ctx.save(); ctx.globalAlpha = cp;
     const sc = .88 + .12*cp, rise = (1-cp)*44*u, cx = W/2;
@@ -346,69 +371,96 @@ function renderVertical(t) {
     ctx.restore();
   }
   y += V.cover + gap;
-  const tp = easeOut(seg(p, .10, .20));
+
+  // título
+  const tp = easeOut(seg(t, .9, 2.0));
   if (tp > 0) { ctx.save(); ctx.globalAlpha = tp; ctx.fillStyle = '#f0f0f0'; ctx.font = font(800, 58);
     titleLines.forEach((ln,i)=>ctx.fillText(ln, W/2, y+58*u+i*66*u+(1-tp)*24*u)); ctx.restore(); }
   y += titleH;
-  const ap = easeOut(seg(p, .13, .22));
+
+  // artista
+  const ap = easeOut(seg(t, 1.3, 2.2));
   if (ap > 0) { ctx.save(); ctx.globalAlpha = ap; ctx.fillStyle = '#ff2d78'; ctx.font = font(600, 38);
     ctx.fillText(cfg.artist || '', W/2, y+38*u+(1-ap)*16*u); ctx.restore(); }
   y += artistH + gap;
-  const sp = easeOut(seg(p, .18, .32));
+
+  // promedio en vivo: empieza en 0, se suma canción por canción y se congela al final
+  const live = vLive(t);
+  const sp = easeOut(seg(t, 1.8, 3.0));
   if (sp > 0) {
-    // promedio en vivo: se actualiza conforme entra cada canción
-    let k = 0;
-    for (let i = 0; i < nRows; i++) if (t >= .38 + i*.02 + .15) k++;
-    const liveScore = k ? mean(k) : target0();
-    const val = (k ? liveScore : target0()) * sp, col = scoreColor(liveScore);
-    const pulse = p > .34 ? 1 + .04*Math.sin((p-.34)*10) : 1;
+    const sc = N ? live.score : target0()*sp;
+    const col = scoreColor(N ? live.score : target0());
+    const pulse = t > vListEnd ? 1 + .04*Math.sin((t-vListEnd)*8) : 1;
     ctx.save(); ctx.globalAlpha = Math.min(1, sp*1.5);
     ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 50*u*pulse;
     ctx.font = font(900, 126);
-    ctx.fillText(val.toFixed(1), W/2, y+120*u);
+    ctx.fillText(sc.toFixed(1), W/2, y+120*u);
     ctx.shadowBlur = 0;
-    const wp = easeOut(seg(p, .28, .36));
-    if (wp > 0) { ctx.globalAlpha = wp; ctx.fillStyle = '#a8a8a8'; ctx.font = font(500, 32);
-      ctx.fillText(scoreWord(liveScore), W/2, y+152*u); }
+    const wp = easeOut(seg(t, 2.4, 3.2));
+    if (wp > 0 && (!N || live.k > 0)) { ctx.globalAlpha = wp; ctx.fillStyle = '#a8a8a8'; ctx.font = font(500, 32);
+      ctx.fillText(scoreWord(N ? live.score : target0()), W/2, y+152*u); }
     ctx.restore();
   }
   y += scoreH + (listH ? gap : 0);
+
+  // tracklist paginada con crossfade entre fotogramas
   if (nRows) {
-    const hp = easeOut(seg(p, .34, .44));
-    const rows = tracks.slice(0, nRows);
+    const x0 = (W - V.contentW)/2;
+    const page = Math.max(0, Math.min(V_PAGES-1, Math.floor((t-V_LIST_START)/V_STEP)));
+    const hp = easeOut(seg(t, V_LIST_START-.3, V_LIST_START+.4));
     if (hp > 0) {
-      const x0 = (W - V.contentW)/2;
-      rows.forEach((tr, i) => {
-        const rp = easeOut(seg(p, .38 + i*.02, .38 + i*.02 + .3));
-        if (rp <= 0) return;
-        const ry = y + i*rowH + (1-rp)*12*u;
-        ctx.save(); ctx.globalAlpha = rp*hp;
+      ctx.save(); ctx.globalAlpha = hp;
+      ctx.textAlign = 'left'; ctx.fillStyle = '#a8a8a8'; ctx.font = font(600, 22);
+      ctx.fillText('TRACKLIST', x0, y+18*u);
+      if (V_PAGES > 1) { ctx.textAlign = 'right'; ctx.fillText(`${page+1}/${V_PAGES}`, x0+V.contentW, y+18*u); }
+      ctx.textAlign = 'center'; ctx.restore();
+    }
+    const drawVPage = (pg, la, fade) => {
+      const start = pg*V_ROWS, end = Math.min(N, start+V_ROWS);
+      const rowsTop = y + 46*u + Math.max(0, (nRows-(end-start))*rowH)/2;
+      for (let i=start; i<end; i++) {
+        const idx = i-start;
+        const rp = easeOut(seg(la, idx*V_ROW_STEP, idx*V_ROW_STEP+.3));
+        if (rp <= 0) continue;
+        const tr = tracks[i], ry = rowsTop + idx*rowH + (1-rp)*12*u;
+        ctx.save(); ctx.globalAlpha = rp*fade;
         ctx.fillStyle = 'rgba(255,255,255,.05)';
         rr(x0, ry, V.contentW, rowH-6*u, 9*u); ctx.fill();
         const midY = ry + (rowH-6*u)/2;
         const ncol = scoreColor(tr.score);
         ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
         ctx.fillStyle = ncol; ctx.font = font(700, 24);
-        ctx.shadowColor = ncol; ctx.shadowBlur = 14*u;   // aura
+        ctx.shadowColor = ncol; ctx.shadowBlur = 14*u;
         ctx.fillText(String(i+1).padStart(2,'0'), x0+16*u, midY);
         ctx.fillStyle = '#f0f0f0'; ctx.font = font(600, 29); ctx.shadowBlur = 0;
         ctx.fillText(vEllipsize(tr.name, V.contentW-150*u, font(600,29)), x0+56*u, midY);
         ctx.fillStyle = ncol; ctx.font = font(800, 29); ctx.textAlign = 'right';
-        ctx.shadowColor = ncol; ctx.shadowBlur = 20*u;   // aura en la nota
+        ctx.shadowColor = ncol; ctx.shadowBlur = 20*u;
         ctx.fillText(Number(tr.score).toFixed(1), x0+V.contentW-16*u, midY);
         ctx.shadowBlur = 0;
         ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
         ctx.restore();
-      });
+      }
+    };
+    if (hp > 0) {
+      for (let pg=Math.max(0,page-1); pg<=page; pg++) {
+        const la = t - (V_LIST_START + pg*V_STEP);
+        let fade = 1;
+        if (pg < page) fade = 1 - clamp01((t - (V_LIST_START + page*V_STEP))/V_PAGE_FADE);
+        else if (pg > 0) fade = clamp01(la/V_PAGE_FADE);
+        if (fade > 0) drawVPage(pg, la, fade);
+      }
     }
     y += listH;
   }
+
+  // opinión
   if (takeH) {
-    const kp = easeOut(seg(p, .48, .60));
+    const kp = easeOut(seg(t, vListEnd-.3, vListEnd+.7));
     if (kp > 0) { ctx.save(); ctx.globalAlpha = kp; ctx.fillStyle = '#e8e8e8'; ctx.font = font(400, 40, 'italic');
       takeLines.forEach((ln,i)=>ctx.fillText(ln, W/2, y+40*u+i*54*u+(1-kp)*14*u)); ctx.restore(); }
-    y += takeH;
   }
+
   const fo = seg(t, animDur-.4, animDur);
   if (fo > 0) { ctx.fillStyle = `rgba(0,0,0,${fo})`; ctx.fillRect(0,0,W,H); }
 }
