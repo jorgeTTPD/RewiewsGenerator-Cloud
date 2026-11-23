@@ -28,6 +28,14 @@ Repo: https://github.com/jorgeTTPD/RewiewsGenerator
 
 ## Instalar y arrancar
 
+Forma rápida (instala dependencias si hace falta, arranca el servidor y abre el navegador):
+
+```bash
+./start.sh
+```
+
+O manualmente:
+
 ```bash
 npm install
 npm start
