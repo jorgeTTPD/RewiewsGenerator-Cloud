@@ -1,8 +1,8 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdtemp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
 
@@ -10,8 +10,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const RENDERS_ROOT = join(tmpdir(), 'rve-renders');
+// /tmp es tmpfs pequeño: los frames 2K pueden agotarlo (EDQUOT -122). Usar disco.
+const RENDERS_ROOT = join(homedir(), '.cache', 'rve-renders');
 await mkdir(RENDERS_ROOT, { recursive: true });
+for (const name of await readdir(RENDERS_ROOT)) {
+  if (name.startsWith('job-')) await rm(join(RENDERS_ROOT, name), { recursive: true, force: true }).catch(() => {});
+}
 
 app.use(express.json({ limit: '25mb' }));
 app.use(express.static(join(__dirname, 'public')));
@@ -273,14 +277,15 @@ app.post('/api/render', async (req, res) => {
     const canvas = page.locator('#card');
     for (let i = 0; i < frames; i++) {
       await page.evaluate(t => window.renderAt(t), i / fps);
-      await canvas.screenshot({ path: join(dir, `f_${String(i).padStart(4, '0')}.png`) });
+      await canvas.screenshot({ path: join(dir, `f_${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 90 });
     }
     await browser.close(); browser = null;
 
     const out = join(dir, 'out.mp4');
     await new Promise((resolve, reject) => {
-      const ff = spawn('ffmpeg', ['-y', '-framerate', String(fps), '-i', join(dir, 'f_%04d.png'),
-        '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium',
+      const preset = W * H > 2073600 ? 'veryfast' : 'medium'; // 2K: prioridad velocidad
+      const ff = spawn('ffmpeg', ['-y', '-framerate', String(fps), '-i', join(dir, 'f_%04d.jpg'),
+        '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', preset,
         '-movflags', '+faststart', out]);
       ff.on('error', reject);
       ff.on('exit', c => c === 0 ? resolve() : reject(new Error('ffmpeg exit ' + c)));
