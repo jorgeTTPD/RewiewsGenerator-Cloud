@@ -148,6 +148,59 @@ $('#s-file').addEventListener('change', e => {
   rd.readAsDataURL(file);
 });
 
+// ── FLAC: extraer metadatos en el navegador ──
+function flacTags(buf){
+  const bytes=new Uint8Array(buf), dv=new DataView(buf), dec=new TextDecoder();
+  if(dec.decode(bytes.slice(0,4))!=='fLaC') throw new Error('No es un archivo FLAC');
+  const tags={}; let picture=null, off=4;
+  while(off+4<=bytes.length){
+    const h=bytes[off++], last=!!(h&0x80), type=h&0x7f;
+    const len=(bytes[off]<<16)|(bytes[off+1]<<8)|bytes[off+2]; off+=3;
+    if(off+len>bytes.length) break;
+    if(type===4){
+      let p=off; const vl=dv.getUint32(p,true); p+=4+vl;
+      const cnt=dv.getUint32(p,true); p+=4;
+      for(let i=0;i<cnt && p+4<=off+len;i++){
+        const l=dv.getUint32(p,true); p+=4;
+        if(p+l>off+len) break;
+        const item=dec.decode(bytes.slice(p,p+l)); p+=l;
+        const ix=item.indexOf('=');
+        if(ix>0) tags[item.slice(0,ix).toUpperCase()]=item.slice(ix+1);
+      }
+    } else if(type===6 && !picture){
+      let p=off+4;                       // picture type
+      const ml=dv.getUint32(p); p+=4;
+      const mime=dec.decode(bytes.slice(p,p+ml)); p+=ml;
+      const dl=dv.getUint32(p); p+=4; p+=dl;   // description
+      p+=16;                             // ancho, alto, profundidad, colores
+      const il=dv.getUint32(p); p+=4;
+      if(il>0 && p+il<=off+len){
+        let bin='', chunk=8192;
+        for(let i=p;i<p+il;i+=chunk) bin+=String.fromCharCode.apply(null,bytes.slice(i,Math.min(i+chunk,p+il)));
+        picture=`data:${mime||'image/jpeg'};base64,${btoa(bin)}`;
+      }
+    }
+    off+=len;
+    if(last) break;
+  }
+  return {tags,picture};
+}
+$('#s-flac').addEventListener('change', async e => {
+  const file=e.target.files&&e.target.files[0];
+  if(!file) return;
+  const note=$('#s-meta-note'); note.textContent='Leyendo metadatos…';
+  try{
+    const buf=await file.slice(0,8*1024*1024).arrayBuffer();
+    const {tags,picture}=flacTags(buf);
+    $('#s-title').value=tags.TITLE||file.name.replace(/\.flac$/i,'');
+    $('#s-artist').value=tags.ARTIST||tags.ALBUMARTIST||'';
+    $('#s-album').value=tags.ALBUM||'';
+    $('#s-year').value=(tags.DATE||tags.YEAR||'').slice(0,4);
+    if(picture){ localCover=picture; $('#s-cover').value='(portada extraída del FLAC)'; }
+    note.textContent='Metadatos extraídos de '+file.name+(picture?' (con portada)':'');
+  }catch(err){ note.textContent='No se pudieron leer los metadatos: '+err.message; }
+});
+
 // ── Búsqueda de canciones ──
 $('#s-search-btn').addEventListener('click', async () => {
   const title = $('#s-title').value.trim(), artist = $('#s-artist').value.trim(), raw = $('#s-q').value.trim();

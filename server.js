@@ -159,7 +159,7 @@ app.get('/api/song-search', async (req, res) => {
   const cached = cacheGet('song:' + q);
   if (cached) return res.json(cached);
   try {
-    const d = await mbFetch(`https://musicbrainz.org/ws/2/recording/?query=${encodeURIComponent(q)}&fmt=json&limit=12&inc=artist-credits+releases`);
+    const d = await mbFetch(`https://musicbrainz.org/ws/2/recording/?query=${encodeURIComponent(q)}&fmt=json&limit=25&inc=artist-credits+releases`);
     const seen = new Set(), results = [];
     for (const r of (d.recordings || [])) {
       const artist = (r['artist-credit'] || []).map(a => a.name || (a.artist && a.artist.name)).join(', ');
@@ -177,9 +177,25 @@ app.get('/api/song-search', async (req, res) => {
         cover: rel ? `https://coverartarchive.org/release/${rel.id}/front-500` : null,
         recording_id: r.id,
       });
-      if (results.length >= 8) break;
+      if (results.length >= 25) break;
     }
-    const response = { source: 'musicbrainz', results };
+    const norm = x => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const titleMatch = /recording:"([^"]+)"/.exec(q), artistMatch = /artist:"([^"]+)"/.exec(q);
+    const wanted = norm(titleMatch ? titleMatch[1] : q), wantedArtist = norm(artistMatch ? artistMatch[1] : '');
+    const tokens = wanted.split(/\s+/).filter(Boolean);
+    const rank = r => {
+      const name = norm(r.name);
+      let sc = 0;
+      if (name === wanted) sc += 10;
+      else if (name.includes(wanted)) sc += 5;
+      else if (tokens.every(t => name.includes(t))) sc += 3;
+      if (wantedArtist && norm(r.artist).includes(wantedArtist)) sc += 8;
+      if (r.year) sc += 2;
+      if (r.album && norm(r.album).includes(name)) sc += 1;
+      return sc;
+    };
+    results.sort((a, b) => rank(b) - rank(a));
+    const response = { source: 'musicbrainz', results: results.slice(0, 12) };
     cacheSet('song:' + q, response);
     res.json(response);
   } catch (e) { res.status(502).json({ error: e.message }); }

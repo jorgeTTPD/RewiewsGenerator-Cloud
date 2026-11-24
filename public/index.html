@@ -41,6 +41,7 @@
         <input id="s-q" type="search" placeholder="Busca una canción…" autocomplete="off">
         <button id="s-search-btn" type="button">Buscar canción</button>
       </div>
+      <div class="hint">Escribe también el artista en el campo de abajo para afinar la búsqueda.</div>
       <div id="s-results" class="results"></div>
       <div class="editor-body">
         <input id="s-album" type="hidden">
@@ -49,6 +50,8 @@
         <label>Artista <input id="s-artist" type="text" placeholder="Taylor Swift"></label>
         <label>Portada (URL) <input id="s-cover" type="text" placeholder="https://…"></label>
         <label>O sube una imagen local <input id="s-file" type="file" accept="image/*"></label>
+        <label>O sube un FLAC (extrae metadatos) <input id="s-flac" type="file" accept=".flac,audio/flac"></label>
+        <div id="s-meta-note" class="hint"></div>
         <label>Calificación
           <span class="score-row">
             <input id="s-score" type="range" min="0" max="10" step="0.1" value="8.7">
