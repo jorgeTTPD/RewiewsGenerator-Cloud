@@ -581,18 +581,18 @@ function renderSongDetail(t){
 
   // bloque de datos a la derecha
   const titleLines=vWrap(cfg.title||cfg.album||'',rightW,font(800,56),2);
-  const titleY=coverY+26*u;
+  const titleY=coverY+55*u;
   ctx.save(); ctx.textAlign='left'; ctx.fillStyle='#f0f0f0'; ctx.font=font(800,56);
   ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=16*u;
   titleLines.forEach((ln,i)=>ctx.fillText(ln,xR,titleY+i*62*u)); ctx.restore();
-  const artistY=titleY+titleLines.length*62*u+18*u;
+  const artistY=titleY+titleLines.length*62*u+31*u;
   ctx.save(); ctx.textAlign='left'; ctx.fillStyle='#d8d8d8'; ctx.font=font(600,32);
   ctx.shadowColor=col; ctx.shadowBlur=12*u;
   ctx.fillText(cfg.artist||'',xR,artistY); ctx.restore();
   const albumLine=[cfg.album,cfg.year&&'('+cfg.year+')'].filter(Boolean).join(' ');
   if(albumLine){ ctx.save(); ctx.textAlign='left'; ctx.fillStyle='rgba(216,216,216,.7)'; ctx.font=font(500,24);
     ctx.fillText(albumLine,xR,artistY+42*u); ctx.restore(); }
-  const scoreY=artistY+(albumLine?145:120)*u, pulse=1+.07*Math.sin(t*1.6);
+  const scoreY=artistY+145*u, pulse=1+.07*Math.sin(t*1.6);
   ctx.save(); ctx.textAlign='left'; ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=50*u*pulse;
   ctx.font=font(900,120); const num=live.toFixed(1);
   ctx.fillText(num,xR,scoreY); const nw=ctx.measureText(num).width;
