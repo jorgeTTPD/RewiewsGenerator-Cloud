@@ -1,7 +1,7 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
-import { mkdtemp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
+import { mkdtemp, mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
@@ -12,6 +12,7 @@ const PORT = process.env.PORT || 3000;
 
 // /tmp es tmpfs pequeño: los frames 2K pueden agotarlo (EDQUOT -122). Usar disco.
 const RENDERS_ROOT = join(homedir(), '.cache', 'rve-renders');
+const MUSIC_DIR = join(homedir(), 'Music');
 await mkdir(RENDERS_ROOT, { recursive: true });
 for (const name of await readdir(RENDERS_ROOT)) {
   if (name.startsWith('job-')) await rm(join(RENDERS_ROOT, name), { recursive: true, force: true }).catch(() => {});
@@ -256,6 +257,14 @@ app.get('/api/album/:id', async (req, res) => {
   } catch (e) { res.status(502).json({ error: e.message }); }
 });
 
+// ── Audio local: listar archivos de ~/Music ──
+app.get('/api/audio-list', async (_req, res) => {
+  try {
+    const files = (await readdir(MUSIC_DIR)).filter(f => /\.(flac|mp3|wav|m4a|aac|ogg)$/i.test(f)).sort();
+    res.json({ files });
+  } catch { res.json({ files: [] }); }
+});
+
 // ── Render: card.html frames via headless Chromium → ffmpeg MP4 ──
 const DIMS = {
   '9:16': [1080, 1920], '1:1': [1080, 1080], '16:9': [1920, 1080],
@@ -308,8 +317,24 @@ app.post('/api/render', async (req, res) => {
       ff.on('error', reject);
       ff.on('exit', c => c === 0 ? resolve() : reject(new Error('ffmpeg exit ' + c)));
     });
+    let finalName = 'out.mp4';
+    if (cfg.audio) {
+      const audioName = basename(String(cfg.audio));
+      const audioPath = join(MUSIC_DIR, audioName);
+      if (await stat(audioPath).then(x => x.isFile()).catch(() => false)) {
+        finalName = 'final.mp4';
+        const start = Math.max(0, Number(cfg.audioStart) || 0);
+        await new Promise((resolve, reject) => {
+          const ff = spawn('ffmpeg', ['-y', '-stream_loop', '-1', '-ss', String(start), '-i', audioPath,
+            '-i', out, '-map', '1:v', '-map', '0:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
+            '-shortest', join(dir, finalName)]);
+          ff.on('error', reject);
+          ff.on('exit', c => c === 0 ? resolve() : reject(new Error('ffmpeg audio exit ' + c)));
+        });
+      }
+    }
     res.setHeader('Content-Type', 'video/mp4');
-    res.sendFile('out.mp4', { root: dir }, async () => { await rm(dir, { recursive: true, force: true }).catch(() => {}); });
+    res.sendFile(finalName, { root: dir }, async () => { await rm(dir, { recursive: true, force: true }).catch(() => {}); });
   } catch (e) {
     if (browser) await browser.close().catch(() => {});
     if (dir) await rm(dir, { recursive: true, force: true }).catch(() => {});

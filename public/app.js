@@ -8,6 +8,17 @@ let trackScores = [];    // number|null por canción
 let manualScore = false; // el usuario movió el slider general
 
 const qualitySuffix = id => { const v = $(id).value; return v === '2k' ? '@2k' : v === 'test' ? '@test' : ''; };
+(async () => {
+  try {
+    const d = await (await fetch('/api/audio-list')).json();
+    for (const id of ['#s-audio', '#d-audio']) {
+      const sel = $(id);
+      for (const f of (d.files || [])) {
+        const o = document.createElement('option'); o.value = f; o.textContent = f; sel.appendChild(o);
+      }
+    }
+  } catch {}
+})();
 // ── Búsqueda ──
 $('#search-form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -260,6 +271,7 @@ $('#song-render-btn').addEventListener('click', async () => {
     cover: localCover || $('#s-cover').value.trim(), score: $('#s-score').value,
     take: $('#s-take').value.trim(),
     album: $('#s-album').value, year: $('#s-year').value,
+    audio: $('#s-audio').value, audioStart: $('#s-audio-start').value,
     panel: $('#s-panel').value, duration: $('#s-duration').value,
     aspect: $('#s-aspect').value + qualitySuffix('#s-quality'), tracks: [],
   };
@@ -383,6 +395,7 @@ $('#d-render-btn').addEventListener('click', async () => {
     album: $('#d-album').value, year: $('#d-year').value,
     score: $('#d-score').value, auto: $('#d-auto').checked,
     aspects: detailAspects(), take: $('#d-take').value.trim(),
+    audio: $('#d-audio').value, audioStart: $('#d-audio-start').value,
     panel: $('#d-panel').value, duration: '20',
     aspect: $('#d-aspect').value + qualitySuffix('#d-quality'), tracks: [],
   };
