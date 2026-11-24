@@ -288,10 +288,19 @@ $('#song-download-btn').addEventListener('click', () => {
 // ── Modo canción detallada ──
 let detailCover = null;
 $('#d-cover').addEventListener('input', () => { detailCover = null; });
-const DETAIL_LABELS = ['Identidad','Letra','Instrumental','Voz','Producción'];
+const DETAIL_LABELS_ES = ['Identidad','Letra','Instrumental','Voz','Producción'];
+const DETAIL_LABELS_EN = ['Identity','Lyrics','Instrumental','Vocals','Production'];
+const detailLabels = () => $('#d-lang').value === 'en' ? DETAIL_LABELS_EN : DETAIL_LABELS_ES;
 function detailAspects(){
-  return DETAIL_LABELS.map((label,i)=>({label, score:Number($('#d-a'+i).value)}));
+  return detailLabels().map((label,i)=>({label, score:Number($('#d-a'+i).value)}));
 }
+function applyDetailLanguage(){
+  const labels = detailLabels();
+  labels.forEach((l,i)=>{ $('#d-l'+i).textContent = l; });
+  $('#d-aspects-title').firstChild.textContent = 'Aspectos (' + labels.join(' · ') + ')';
+}
+$('#d-lang').addEventListener('change', applyDetailLanguage);
+applyDetailLanguage();
 function updateDetailAverage(){
   $('#d-auto').checked && (() => {
     const arr = detailAspects().map(a=>a.score);
@@ -300,7 +309,7 @@ function updateDetailAverage(){
     $('#d-score-val').textContent = fmtScore(avg);
   })();
 }
-DETAIL_LABELS.forEach((_,i)=>{
+[0,1,2,3,4].forEach(i=>{
   $('#d-a'+i).addEventListener('input', e => {
     $('#d-a'+i+'v').textContent = fmtScore(e.target.value);
     updateDetailAverage();
