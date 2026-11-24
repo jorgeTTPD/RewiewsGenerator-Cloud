@@ -145,7 +145,7 @@ const PAGE_FADE=0.35, STEP=pageDur-PAGE_FADE;
 const tOf=i=>LIST_START+Math.floor(i/rowsPer)*STEP+(i%rowsPer)*ROW_STEP+0.15;
 let listEnd=N?tOf(N-1):0;
 const TAIL=3;
-const animDur=cfg.mode==='song' ? Math.max(4, Number(cfg.duration)||10) : cfg.mode==='song-detail' ? 25 : Math.max(listEnd, vListEnd) + TAIL;
+const animDur=cfg.mode==='song' ? Math.max(4, Number(cfg.duration)||10) : cfg.mode==='song-detail' ? 20 : Math.max(listEnd, vListEnd) + TAIL;
 
 let coverImg=null; window.__ready=false;
 let bgCache=null;   // fondo precalculado: el blur por frame era prohibitivo
@@ -590,7 +590,7 @@ function renderSongDetail(t){
   const auto=cfg.auto!==false && nA>0;
   const finalScore=auto ? aspects.reduce((s,a)=>s+a.score,0)/nA : (Number(cfg.score)||0);
   const finalCol=scoreColor(finalScore);
-  let k=0; for(let i=0;i<nA;i++) if(t>=i*3+0.4) k++;
+  let k=0; for(let i=0;i<nA;i++) if(t>=i*1.6+0.3) k++;
   const live=auto ? (k ? aspects.slice(0,k).reduce((s,a)=>s+a.score,0)/k : 0)
                   : finalScore*easeOut(clamp01(t/5));
   const col=scoreColor(live);
@@ -668,10 +668,10 @@ function renderSongDetail(t){
   // aspectos: etiqueta a la izquierda, nota numérica a la derecha
   const rowsY=Math.max(scoreY+96*u,490*u), rowH=46*u, gap=6*u, x0=62*u, rowW=W-124*u;
   for(let i=0;i<nA;i++){
-    const a2=aspects[i], rv=a2.score*easeOut(seg(t,i*3,i*3+1));
+    const a2=aspects[i], rv=a2.score*easeOut(seg(t,i*1.6,i*1.6+0.8));
     if(rv<=0) continue;
     const ry=rowsY+i*(rowH+gap), mid=ry+rowH/2, ac=scoreColor(rv);
-    ctx.save(); ctx.globalAlpha=easeOut(seg(t,i*3,i*3+1));
+    ctx.save(); ctx.globalAlpha=easeOut(seg(t,i*1.6,i*1.6+0.8));
     ctx.fillStyle='rgba(255,255,255,.06)'; rr(x0,ry,rowW,rowH,8*u); ctx.fill();
     ctx.textBaseline='middle'; ctx.textAlign='left'; ctx.fillStyle='#e8e8e8'; ctx.font=font(600,29);
     ctx.fillText(a2.label,x0+18*u,mid);
@@ -682,8 +682,8 @@ function renderSongDetail(t){
   }
   ctx.textAlign='center'; ctx.textBaseline='alphabetic';
   const takeLines=cfg.take?vWrap('“'+cfg.take+'”',W*.86,font(400,30,'italic'),3):[];
-  if(takeLines.length && t>=14){
-    ctx.save(); ctx.globalAlpha=easeOut(seg(t,14,15)); ctx.fillStyle='#d0d0d0'; ctx.font=font(400,30,'italic');
+  if(takeLines.length && t>=7.5){
+    ctx.save(); ctx.globalAlpha=easeOut(seg(t,7.5,8)); ctx.fillStyle='#d0d0d0'; ctx.font=font(400,30,'italic');
     ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=14*u;
     takeLines.forEach((ln,i)=>ctx.fillText(ln,W/2,rowsY+nA*(rowH+gap)+28*u+i*40*u)); ctx.restore();
   }

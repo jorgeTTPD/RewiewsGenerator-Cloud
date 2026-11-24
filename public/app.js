@@ -141,6 +141,7 @@ $('#download-btn').addEventListener('click', () => {
 });
 // ── Portada local (modo canción) ──
 let localCover = null;
+$('#s-cover').addEventListener('input', () => { localCover = null; });
 $('#s-file').addEventListener('change', e => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
@@ -227,8 +228,7 @@ $('#s-search-btn').addEventListener('click', async () => {
       el.onclick = () => {
         $('#s-title').value = item.name;
         $('#s-artist').value = item.artist;
-        localCover = null;
-        $('#s-cover').value = item.cover || '';
+        if(!localCover) $('#s-cover').value = item.cover || '';
         $('#s-album').value = item.album || '';
         $('#s-year').value = item.year || '';
         box.innerHTML = '<div class="muted">Canción cargada. Ajusta la nota y genera el video.</div>';
@@ -287,6 +287,7 @@ $('#song-download-btn').addEventListener('click', () => {
 
 // ── Modo canción detallada ──
 let detailCover = null;
+$('#d-cover').addEventListener('input', () => { detailCover = null; });
 const DETAIL_LABELS = ['Identidad','Letra','Instrumental','Voz','Producción'];
 function detailAspects(){
   return DETAIL_LABELS.map((label,i)=>({label, score:Number($('#d-a'+i).value)}));
@@ -352,9 +353,8 @@ $('#d-search-btn').addEventListener('click', async () => {
       el.innerHTML = `${img}<div><div class="r-name">${escapeHtml(item.name)}</div>
         <div class="r-sub">${escapeHtml(meta)}</div></div><span class="r-kind">SONG</span>`;
       el.onclick = () => {
-        detailCover = null;
         $('#d-title').value = item.name; $('#d-artist').value = item.artist;
-        $('#d-cover').value = item.cover || ''; $('#d-album').value = item.album || '';
+        if(!detailCover) $('#d-cover').value = item.cover || ''; $('#d-album').value = item.album || '';
         $('#d-year').value = item.year || '';
         box.innerHTML = '<div class="muted">Canción cargada. Ajusta los 5 aspectos y genera.</div>';
       };
@@ -366,7 +366,7 @@ $('#d-search-btn').addEventListener('click', async () => {
 let lastDetailUrl = null;
 $('#d-render-btn').addEventListener('click', async () => {
   const btn = $('#d-render-btn'); btn.disabled = true;
-  $('#d-status').textContent = 'Renderizando… (15 s de aspectos + 10 s final)';
+  $('#d-status').textContent = 'Renderizando… (8 s de aspectos + 12 s final)';
   const cfg = {
     mode: 'song-detail', style: 'song',
     title: $('#d-title').value.trim(), artist: $('#d-artist').value.trim(),
@@ -374,7 +374,7 @@ $('#d-render-btn').addEventListener('click', async () => {
     album: $('#d-album').value, year: $('#d-year').value,
     score: $('#d-score').value, auto: $('#d-auto').checked,
     aspects: detailAspects(), take: $('#d-take').value.trim(),
-    wave: $('#d-wave').value, duration: '25',
+    wave: $('#d-wave').value, duration: '20',
     aspect: $('#d-aspect').value + qualitySuffix('#d-quality'), tracks: [],
   };
   try {
