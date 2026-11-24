@@ -138,3 +138,6 @@ h3 { font-size: 1.3rem; }
   font-weight: 700; font-size: 0.9rem;
 }
 .mode-tab.active { background: var(--pink); color: #fff; border-color: var(--pink); }
+
+.aspects { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.aspects label { display: grid; grid-template-columns: 120px 1fr 40px; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }

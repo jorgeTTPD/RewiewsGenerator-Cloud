@@ -260,12 +260,14 @@ app.get('/api/album/:id', async (req, res) => {
 const DIMS = {
   '9:16': [1080, 1920], '1:1': [1080, 1080], '16:9': [1920, 1080],
   '9:16@2k': [1440, 2560], '1:1@2k': [2160, 2160], '16:9@2k': [2560, 1440],
+  '9:16@test': [405, 720], '1:1@test': [540, 540], '16:9@test': [720, 405],
 };
 
 app.post('/api/render', async (req, res) => {
   const cfg = req.body || {};
   const [W, H] = DIMS[cfg.aspect] || DIMS['1:1'];
-  const fps = 30;
+  const isTest = String(cfg.aspect || '').endsWith('@test');
+  const fps = isTest ? 10 : 30;
   let dir = null, browser = null;
   try {
     dir = await mkdtemp(join(RENDERS_ROOT, 'job-'));
@@ -299,9 +301,9 @@ app.post('/api/render', async (req, res) => {
 
     const out = join(dir, 'out.mp4');
     await new Promise((resolve, reject) => {
-      const preset = W * H > 2073600 ? 'veryfast' : 'medium'; // 2K: prioridad velocidad
+      const preset = isTest ? 'ultrafast' : (W * H > 2073600 ? 'veryfast' : 'medium');
       const ff = spawn('ffmpeg', ['-y', '-framerate', String(fps), '-i', join(dir, 'f_%04d.jpg'),
-        '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', preset,
+        '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', isTest ? '26' : '18', '-preset', preset,
         '-movflags', '+faststart', out]);
       ff.on('error', reject);
       ff.on('exit', c => c === 0 ? resolve() : reject(new Error('ffmpeg exit ' + c)));

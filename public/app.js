@@ -7,6 +7,7 @@ let current = null;      // álbum elegido
 let trackScores = [];    // number|null por canción
 let manualScore = false; // el usuario movió el slider general
 
+const qualitySuffix = id => { const v = $(id).value; return v === '2k' ? '@2k' : v === 'test' ? '@test' : ''; };
 // ── Búsqueda ──
 $('#search-form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -111,7 +112,7 @@ $('#render-btn').addEventListener('click', async () => {
   const cfg = {
     album: current.name, artist: current.artist, cover: current.cover,
     score: $('#e-score').value, take: $('#e-take').value, user: $('#e-user').value,
-    aspect: $('#e-aspect').value + ($('#e-quality').value === '2k' ? '@2k' : ''),
+    aspect: $('#e-aspect').value + qualitySuffix('#e-quality'),
     style: $('#e-style').value,
     tracks,
   };
@@ -241,10 +242,11 @@ $('#s-search-btn').addEventListener('click', async () => {
 const modeTabs = document.querySelectorAll('.mode-tab');
 modeTabs.forEach(btn => btn.addEventListener('click', () => {
   modeTabs.forEach(b => b.classList.toggle('active', b === btn));
-  const song = btn.dataset.mode === 'song';
-  $('#mode-album').classList.toggle('hidden', song);
-  $('#mode-song').classList.toggle('hidden', !song);
-  if (!song) $('#editor').classList.add('hidden');
+  const mode = btn.dataset.mode;
+  $('#mode-album').classList.toggle('hidden', mode !== 'album');
+  $('#mode-song').classList.toggle('hidden', mode !== 'song');
+  $('#mode-song-detail').classList.toggle('hidden', mode !== 'song-detail');
+  if (mode !== 'album') $('#editor').classList.add('hidden');
 }));
 $('#s-score').addEventListener('input', e => { $('#s-score-val').textContent = fmtScore(e.target.value); });
 
@@ -259,7 +261,7 @@ $('#song-render-btn').addEventListener('click', async () => {
     take: $('#s-take').value.trim(),
     album: $('#s-album').value, year: $('#s-year').value,
     wave: $('#s-wave').value, duration: $('#s-duration').value,
-    aspect: $('#s-aspect').value + ($('#s-quality').value === '2k' ? '@2k' : ''), tracks: [],
+    aspect: $('#s-aspect').value + qualitySuffix('#s-quality'), tracks: [],
   };
   try {
     const r = await fetch('/api/render', {
@@ -282,3 +284,116 @@ $('#song-download-btn').addEventListener('click', () => {
   a.download = ($('#s-title').value || 'cancion').replace(/[^\w.-]+/g, '_') + '.mp4';
   a.click();
 });
+
+// ── Modo canción detallada ──
+let detailCover = null;
+const DETAIL_LABELS = ['Identidad','Letra','Instrumental','Voz','Producción'];
+function detailAspects(){
+  return DETAIL_LABELS.map((label,i)=>({label, score:Number($('#d-a'+i).value)}));
+}
+function updateDetailAverage(){
+  $('#d-auto').checked && (() => {
+    const arr = detailAspects().map(a=>a.score);
+    const avg = arr.reduce((a,b)=>a+b,0)/arr.length;
+    $('#d-score').value = avg.toFixed(1);
+    $('#d-score-val').textContent = fmtScore(avg);
+  })();
+}
+DETAIL_LABELS.forEach((_,i)=>{
+  $('#d-a'+i).addEventListener('input', e => {
+    $('#d-a'+i+'v').textContent = fmtScore(e.target.value);
+    updateDetailAverage();
+  });
+});
+$('#d-auto').addEventListener('change', updateDetailAverage);
+$('#d-score').addEventListener('input', e => {
+  $('#d-auto').checked = false;
+  $('#d-score-val').textContent = fmtScore(e.target.value);
+});
+
+$('#d-file').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0]; if(!file) return;
+  const rd = new FileReader();
+  rd.onload = () => { detailCover = rd.result; $('#d-cover').value = '(imagen local: ' + file.name + ')'; };
+  rd.readAsDataURL(file);
+});
+$('#d-flac').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0]; if(!file) return;
+  const note = $('#d-meta-note'); note.textContent = 'Leyendo metadatos…';
+  try {
+    const buf = await file.slice(0,8*1024*1024).arrayBuffer();
+    const {tags,picture} = flacTags(buf);
+    $('#d-title').value = tags.TITLE || file.name.replace(/\.flac$/i,'');
+    $('#d-artist').value = tags.ARTIST || tags.ALBUMARTIST || '';
+    $('#d-album').value = tags.ALBUM || '';
+    $('#d-year').value = (tags.DATE || tags.YEAR || '').slice(0,4);
+    if(picture){ detailCover = picture; $('#d-cover').value = '(portada extraída del FLAC)'; }
+    note.textContent = 'Metadatos extraídos de ' + file.name + (picture ? ' (con portada)' : '');
+  } catch(err) { note.textContent = 'No se pudieron leer los metadatos: ' + err.message; }
+});
+
+$('#d-search-btn').addEventListener('click', async () => {
+  const title = $('#d-title').value.trim(), artist = $('#d-artist').value.trim(), raw = $('#d-q').value.trim();
+  const q = title && artist ? `recording:"${title}" AND artist:"${artist}"`
+          : title ? `recording:"${title}"`
+          : raw && artist ? `${raw} AND artist:"${artist}"` : raw;
+  if(!q) return;
+  const box = $('#d-results'); box.innerHTML = '<div class="muted">Buscando…</div>';
+  try {
+    const r = await fetch('/api/song-search?q=' + encodeURIComponent(q));
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || r.status);
+    box.innerHTML = '';
+    if(!d.results?.length){ box.innerHTML = '<div class="muted">Sin resultados.</div>'; return; }
+    for(const item of d.results){
+      const el = document.createElement('div'); el.className = 'result';
+      const img = item.cover ? `<img src="${item.cover}" alt="" onerror="this.style.opacity=0.2">` : '<img alt="" style="opacity:.25">';
+      const meta = [item.artist,item.album,item.year].filter(Boolean).join(' · ');
+      el.innerHTML = `${img}<div><div class="r-name">${escapeHtml(item.name)}</div>
+        <div class="r-sub">${escapeHtml(meta)}</div></div><span class="r-kind">SONG</span>`;
+      el.onclick = () => {
+        detailCover = null;
+        $('#d-title').value = item.name; $('#d-artist').value = item.artist;
+        $('#d-cover').value = item.cover || ''; $('#d-album').value = item.album || '';
+        $('#d-year').value = item.year || '';
+        box.innerHTML = '<div class="muted">Canción cargada. Ajusta los 5 aspectos y genera.</div>';
+      };
+      box.appendChild(el);
+    }
+  } catch(err){ box.innerHTML = '<div class="error">' + escapeHtml(err.message) + '</div>'; }
+});
+
+let lastDetailUrl = null;
+$('#d-render-btn').addEventListener('click', async () => {
+  const btn = $('#d-render-btn'); btn.disabled = true;
+  $('#d-status').textContent = 'Renderizando… (25 s de aspectos + 7 s final)';
+  const cfg = {
+    mode: 'song-detail', style: 'song',
+    title: $('#d-title').value.trim(), artist: $('#d-artist').value.trim(),
+    cover: detailCover || $('#d-cover').value.trim(),
+    album: $('#d-album').value, year: $('#d-year').value,
+    score: $('#d-score').value, auto: $('#d-auto').checked,
+    aspects: detailAspects(), take: $('#d-take').value.trim(),
+    wave: $('#d-wave').value, duration: '32',
+    aspect: $('#d-aspect').value + qualitySuffix('#d-quality'), tracks: [],
+  };
+  try {
+    const r = await fetch('/api/render', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfg),
+    });
+    if(!r.ok) throw new Error((await r.json()).error || ('render ' + r.status));
+    const blob = await r.blob();
+    if(lastDetailUrl) URL.revokeObjectURL(lastDetailUrl);
+    lastDetailUrl = URL.createObjectURL(blob);
+    $('#d-preview').src = lastDetailUrl;
+    $('#d-download-btn').disabled = false;
+    $('#d-status').textContent = 'Listo.';
+  } catch(err){ $('#d-status').textContent = 'Error: ' + err.message; }
+  finally { btn.disabled = false; }
+});
+$('#d-download-btn').addEventListener('click', () => {
+  if(!lastDetailUrl) return;
+  const a = document.createElement('a'); a.href = lastDetailUrl;
+  a.download = ($('#d-title').value || 'cancion-detallada').replace(/[^\w.-]+/g,'_') + '.mp4'; a.click();
+});
+updateDetailAverage();
