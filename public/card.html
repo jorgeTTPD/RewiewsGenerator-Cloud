@@ -68,6 +68,9 @@ const isGlass = STYLE==='glass';
 const isSolid = STYLE==='solid';
 const isVertical = STYLE==='vertical';
 const ACCENT = STYLE==='album'?albumColor() : (STYLE==='sunset'?'#fb923c' : isGlass?'#7dd3fc' : '#ff2d95');
+const PANEL = cfg.panel === 'light' ? { veil:.30, g0:.13, g1:.06 }
+            : cfg.panel === 'medium' ? { veil:.46, g0:.07, g1:.025 }
+            : { veil:.60, g0:.05, g1:.015 };
 
 // ── vertical: layout + timeline paginado y balanceado ──
 const VS = 1.1;
@@ -493,14 +496,14 @@ function renderSong(t){
     ctx.drawImage(coverImg,(W-sz)/2+dr,(H-sz)/2-dr,sz,sz);
     ctx.restore(); ctx.filter='none';
   }
-  ctx.fillStyle='rgba(8,5,12,.30)'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=`rgba(8,5,12,${PANEL.veil})`; ctx.fillRect(0,0,W,H);
 
   const coverS=Math.min(W*.4,H*.4), coverY=H*.05;
   // panel glass translúcido sobre el fondo (estilo cristal)
   const gm=26*u;
   const gpanel=ctx.createLinearGradient(0,gm,0,H-gm);
-  gpanel.addColorStop(0,'rgba(255,255,255,.13)');
-  gpanel.addColorStop(1,'rgba(255,255,255,.06)');
+  gpanel.addColorStop(0,`rgba(255,255,255,${PANEL.g0})`);
+  gpanel.addColorStop(1,`rgba(255,255,255,${PANEL.g1})`);
   ctx.fillStyle=gpanel; rr(gm,gm,W-2*gm,H-2*gm,34*u); ctx.fill();
   ctx.strokeStyle='rgba(255,255,255,.16)'; ctx.lineWidth=2*u; ctx.stroke();
 
@@ -562,12 +565,12 @@ function renderSongDetail(t){
     ctx.drawImage(coverImg,(W-sz)/2+dr,(H-sz)/2-dr,sz,sz);
     ctx.restore(); ctx.filter='none';
   }
-  ctx.fillStyle='rgba(8,5,12,.60)'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=`rgba(8,5,12,${PANEL.veil})`; ctx.fillRect(0,0,W,H);
 
   const coverS=Math.min(W*.34,H*.34), coverX=70*u, coverY=88*u;
   const cx=coverX+coverS/2, cy=coverY+coverS/2, xR=coverX+coverS+34*u, rightW=W-xR-70*u;
   const gm=26*u, gp=ctx.createLinearGradient(0,gm,0,H-gm);
-  gp.addColorStop(0,'rgba(255,255,255,.05)'); gp.addColorStop(1,'rgba(255,255,255,.015)');
+  gp.addColorStop(0,`rgba(255,255,255,${PANEL.g0})`); gp.addColorStop(1,`rgba(255,255,255,${PANEL.g1})`);
   ctx.fillStyle=gp; rr(gm,gm,W-2*gm,H-2*gm,34*u); ctx.fill();
   ctx.strokeStyle='rgba(255,255,255,.16)'; ctx.lineWidth=2*u; ctx.stroke();
 
