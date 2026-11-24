@@ -145,7 +145,7 @@ const PAGE_FADE=0.35, STEP=pageDur-PAGE_FADE;
 const tOf=i=>LIST_START+Math.floor(i/rowsPer)*STEP+(i%rowsPer)*ROW_STEP+0.15;
 let listEnd=N?tOf(N-1):0;
 const TAIL=3;
-const animDur=cfg.mode==='song' ? Math.max(4, Number(cfg.duration)||10) : cfg.mode==='song-detail' ? 32 : Math.max(listEnd, vListEnd) + TAIL;
+const animDur=cfg.mode==='song' ? Math.max(4, Number(cfg.duration)||10) : cfg.mode==='song-detail' ? 25 : Math.max(listEnd, vListEnd) + TAIL;
 
 let coverImg=null; window.__ready=false;
 let bgCache=null;   // fondo precalculado: el blur por frame era prohibitivo
@@ -590,7 +590,7 @@ function renderSongDetail(t){
   const auto=cfg.auto!==false && nA>0;
   const finalScore=auto ? aspects.reduce((s,a)=>s+a.score,0)/nA : (Number(cfg.score)||0);
   const finalCol=scoreColor(finalScore);
-  let k=0; for(let i=0;i<nA;i++) if(t>=i*5+0.5) k++;
+  let k=0; for(let i=0;i<nA;i++) if(t>=i*3+0.4) k++;
   const live=auto ? (k ? aspects.slice(0,k).reduce((s,a)=>s+a.score,0)/k : 0)
                   : finalScore*easeOut(clamp01(t/5));
   const col=scoreColor(live);
@@ -607,8 +607,8 @@ function renderSongDetail(t){
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   ctx.fillStyle='rgba(8,5,12,.48)'; ctx.fillRect(0,0,W,H);
 
-  const coverS=Math.min(W*.28,H*.28), coverX=70*u, coverY=100*u;
-  const cx=coverX+coverS/2, cy=coverY+coverS/2, xR=coverX+coverS+38*u, rightW=W-xR-70*u;
+  const coverS=Math.min(W*.34,H*.34), coverX=70*u, coverY=88*u;
+  const cx=coverX+coverS/2, cy=coverY+coverS/2, xR=coverX+coverS+34*u, rightW=W-xR-70*u;
   const wave=cfg.wave||'eco', ph=t/Dv;
   ctx.save(); ctx.lineWidth=2*u; ctx.strokeStyle=finalCol; ctx.fillStyle=finalCol;
   if(wave==='eco'){
@@ -645,45 +645,45 @@ function renderSongDetail(t){
   ctx.shadowBlur=0; ctx.restore();
 
   // bloque de datos a la derecha
-  const titleLines=vWrap(cfg.title||cfg.album||'',rightW,font(800,52),2);
+  const titleLines=vWrap(cfg.title||cfg.album||'',rightW,font(800,56),2);
   const titleY=coverY+26*u;
-  ctx.save(); ctx.textAlign='left'; ctx.fillStyle='#f0f0f0'; ctx.font=font(800,52);
+  ctx.save(); ctx.textAlign='left'; ctx.fillStyle='#f0f0f0'; ctx.font=font(800,56);
   ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=16*u;
-  titleLines.forEach((ln,i)=>ctx.fillText(ln,xR,titleY+i*58*u)); ctx.restore();
-  const artistY=titleY+titleLines.length*58*u+16*u;
-  ctx.save(); ctx.textAlign='left'; ctx.fillStyle='#d8d8d8'; ctx.font=font(600,30);
+  titleLines.forEach((ln,i)=>ctx.fillText(ln,xR,titleY+i*62*u)); ctx.restore();
+  const artistY=titleY+titleLines.length*62*u+16*u;
+  ctx.save(); ctx.textAlign='left'; ctx.fillStyle='#d8d8d8'; ctx.font=font(600,32);
   ctx.shadowColor=col; ctx.shadowBlur=12*u;
   ctx.fillText(cfg.artist||'',xR,artistY); ctx.restore();
   const albumLine=[cfg.album,cfg.year&&'('+cfg.year+')'].filter(Boolean).join(' ');
-  if(albumLine){ ctx.save(); ctx.textAlign='left'; ctx.fillStyle='rgba(216,216,216,.7)'; ctx.font=font(500,22);
-    ctx.fillText(albumLine,xR,artistY+30*u); ctx.restore(); }
+  if(albumLine){ ctx.save(); ctx.textAlign='left'; ctx.fillStyle='rgba(216,216,216,.7)'; ctx.font=font(500,24);
+    ctx.fillText(albumLine,xR,artistY+32*u); ctx.restore(); }
   const scoreY=artistY+(albumLine?112:92)*u, pulse=1+.07*Math.sin(t*1.6);
   ctx.save(); ctx.textAlign='left'; ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=50*u*pulse;
-  ctx.font=font(900,96); const num=live.toFixed(1);
+  ctx.font=font(900,104); const num=live.toFixed(1);
   ctx.fillText(num,xR,scoreY); const nw=ctx.measureText(num).width;
-  ctx.font=font(600,40); ctx.shadowBlur=0; ctx.fillText('/10',xR+nw+10*u,scoreY); ctx.restore();
-  ctx.save(); ctx.textAlign='left'; ctx.fillStyle=col; ctx.font=font(700,30);
+  ctx.font=font(600,44); ctx.shadowBlur=0; ctx.fillText('/10',xR+nw+10*u,scoreY); ctx.restore();
+  ctx.save(); ctx.textAlign='left'; ctx.fillStyle=col; ctx.font=font(700,32);
   ctx.fillText(SONG_WORDS[Math.max(0,Math.min(10,Math.floor(live)))],xR,scoreY+42*u); ctx.restore();
 
   // aspectos: etiqueta a la izquierda, nota numérica a la derecha
-  const rowsY=Math.max(scoreY+92*u,470*u), rowH=42*u, gap=6*u, x0=62*u, rowW=W-124*u;
+  const rowsY=Math.max(scoreY+96*u,490*u), rowH=46*u, gap=6*u, x0=62*u, rowW=W-124*u;
   for(let i=0;i<nA;i++){
-    const a2=aspects[i], rv=a2.score*easeOut(seg(t,i*5,i*5+1));
+    const a2=aspects[i], rv=a2.score*easeOut(seg(t,i*3,i*3+1));
     if(rv<=0) continue;
     const ry=rowsY+i*(rowH+gap), mid=ry+rowH/2, ac=scoreColor(rv);
-    ctx.save(); ctx.globalAlpha=easeOut(seg(t,i*5,i*5+1));
+    ctx.save(); ctx.globalAlpha=easeOut(seg(t,i*3,i*3+1));
     ctx.fillStyle='rgba(255,255,255,.06)'; rr(x0,ry,rowW,rowH,8*u); ctx.fill();
-    ctx.textBaseline='middle'; ctx.textAlign='left'; ctx.fillStyle='#e8e8e8'; ctx.font=font(600,27);
+    ctx.textBaseline='middle'; ctx.textAlign='left'; ctx.fillStyle='#e8e8e8'; ctx.font=font(600,29);
     ctx.fillText(a2.label,x0+18*u,mid);
-    ctx.textAlign='right'; ctx.fillStyle=ac; ctx.font=font(800,29);
+    ctx.textAlign='right'; ctx.fillStyle=ac; ctx.font=font(800,31);
     ctx.shadowColor=ac; ctx.shadowBlur=16*u;
     ctx.fillText(rv.toFixed(1)+'/10',x0+rowW-18*u,mid);
     ctx.restore();
   }
   ctx.textAlign='center'; ctx.textBaseline='alphabetic';
   const takeLines=cfg.take?vWrap('“'+cfg.take+'”',W*.86,font(400,30,'italic'),3):[];
-  if(takeLines.length && t>=24){
-    ctx.save(); ctx.globalAlpha=easeOut(seg(t,24,25)); ctx.fillStyle='#d0d0d0'; ctx.font=font(400,30,'italic');
+  if(takeLines.length && t>=14){
+    ctx.save(); ctx.globalAlpha=easeOut(seg(t,14,15)); ctx.fillStyle='#d0d0d0'; ctx.font=font(400,30,'italic');
     ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=14*u;
     takeLines.forEach((ln,i)=>ctx.fillText(ln,W/2,rowsY+nA*(rowH+gap)+28*u+i*40*u)); ctx.restore();
   }
