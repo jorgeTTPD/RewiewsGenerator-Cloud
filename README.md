@@ -14,11 +14,16 @@ Repo: https://github.com/jorgeTTPD/RewiewsGenerator
   - Estilos: `glass`, `vertical` (clásico), `solid`, `album`, `sunset`, `minimal`, `vinyl`.
 - **Modo Canción**
   - Tarjeta de un solo frame (1:1 por defecto) con portada, nombre, artista, calificación y opinión opcional.
-  - Fondo **glass**, portada latiendo y score que sube de **0 → calificación** en los primeros 5 s.
-  - Efectos de fondo seleccionables: **eco**, **onda**, **barras**, **órbitas** o **sin animación**.
-  - Duración elegible: 5 / 8 / 10 / 15 / 30 s.
+  - Fondo con la portada real + panel glass con intensidad seleccionable: **Claro / Medio / Oscuro**.
+  - Score que sube de **0 → calificación** en los primeros 5 s y fade final.
+  - Búsqueda de canciones, subida de imagen local o FLAC (extrae metadatos y portada).
+  - Duración elegible: 10–60 s.
+- **Modo Canción detallada**
+  - Misma estética + 5aspectos: **Identidad/Identity, Letra/Lyrics, Instrumental, Voz/Vocals, Producción/Production**, con selector de idioma **Español / English**.
+  - Nota general automática (promedio de aspectos) o manual; calificaciones numéricas `/10` con color/aura.
+  - Reveal de los 5 aspectos en 8 s + 12 s de tarjeta completa (20 s) y fade final.
 - Render determinista: cada frame es función del tiempo, sin audio real.
-- Salida: MP4 H.264, 30 fps. Calidad seleccionable: Full HD (1080×1080 / 1080×1920 / 1920×1080) o **2K** (2160×2160 / 1440×2560 / 2560×1440).
+- Salida: MP4 H.264, 30 fps (10 fps en Test). Calidad seleccionable: **Test** (540×540 / 405×720 / 720×405), Full HD (1080×1080 / 1080×1920 / 1920×1080) o **2K** (2160×2160 / 1440×2560 / 2560×1440).
 
 ## Requisitos
 
