@@ -596,8 +596,8 @@ function renderSongDetail(t){
   ctx.font=font(900,120); const num=live.toFixed(1);
   ctx.fillText(num,xR,scoreY); const nw=ctx.measureText(num).width;
   ctx.font=font(600,48); ctx.shadowBlur=0; ctx.fillText('/10',xR+nw+10*u,scoreY); ctx.restore();
-  ctx.save(); ctx.textAlign='left'; ctx.fillStyle=col; ctx.font=font(700,35);
-  ctx.fillText(SONG_WORDS[Math.max(0,Math.min(10,Math.floor(live)))],xR,scoreY+46*u); ctx.restore();
+  ctx.save(); ctx.textAlign='center'; ctx.fillStyle=col; ctx.font=font(700,35);
+  ctx.fillText(SONG_WORDS[Math.max(0,Math.min(10,Math.floor(live)))],xR+nw/2,scoreY+46*u); ctx.restore();
 
   // aspectos: etiqueta a la izquierda, nota numérica a la derecha
   const rowsY=Math.max(scoreY+110*u,500*u), rowH=46*u, gap=6*u, x0=62*u, rowW=W-124*u;
