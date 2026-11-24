@@ -279,7 +279,7 @@ app.post('/api/render', async (req, res) => {
       await page.evaluate(t => window.renderAt(t), i / fps);
       await canvas.screenshot({ path: join(dir, `f_${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 90 });
     }
-    await browser.close(); browser = null;
+    browser.close().catch(() => {}); browser = null;
 
     const out = join(dir, 'out.mp4');
     await new Promise((resolve, reject) => {
@@ -291,7 +291,7 @@ app.post('/api/render', async (req, res) => {
       ff.on('exit', c => c === 0 ? resolve() : reject(new Error('ffmpeg exit ' + c)));
     });
     res.setHeader('Content-Type', 'video/mp4');
-    res.sendFile(out, async () => { await rm(dir, { recursive: true, force: true }).catch(() => {}); });
+    res.sendFile('out.mp4', { root: dir }, async () => { await rm(dir, { recursive: true, force: true }).catch(() => {}); });
   } catch (e) {
     if (browser) await browser.close().catch(() => {});
     if (dir) await rm(dir, { recursive: true, force: true }).catch(() => {});
