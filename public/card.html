@@ -562,12 +562,12 @@ function renderSongDetail(t){
     ctx.drawImage(coverImg,(W-sz)/2+dr,(H-sz)/2-dr,sz,sz);
     ctx.restore(); ctx.filter='none';
   }
-  ctx.fillStyle='rgba(8,5,12,.46)'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(8,5,12,.60)'; ctx.fillRect(0,0,W,H);
 
   const coverS=Math.min(W*.34,H*.34), coverX=70*u, coverY=88*u;
   const cx=coverX+coverS/2, cy=coverY+coverS/2, xR=coverX+coverS+34*u, rightW=W-xR-70*u;
   const gm=26*u, gp=ctx.createLinearGradient(0,gm,0,H-gm);
-  gp.addColorStop(0,'rgba(255,255,255,.07)'); gp.addColorStop(1,'rgba(255,255,255,.025)');
+  gp.addColorStop(0,'rgba(255,255,255,.05)'); gp.addColorStop(1,'rgba(255,255,255,.015)');
   ctx.fillStyle=gp; rr(gm,gm,W-2*gm,H-2*gm,34*u); ctx.fill();
   ctx.strokeStyle='rgba(255,255,255,.16)'; ctx.lineWidth=2*u; ctx.stroke();
 
