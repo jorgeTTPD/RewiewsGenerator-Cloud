@@ -260,7 +260,7 @@ $('#song-render-btn').addEventListener('click', async () => {
     cover: localCover || $('#s-cover').value.trim(), score: $('#s-score').value,
     take: $('#s-take').value.trim(),
     album: $('#s-album').value, year: $('#s-year').value,
-    wave: $('#s-wave').value, duration: $('#s-duration').value,
+    duration: $('#s-duration').value,
     aspect: $('#s-aspect').value + qualitySuffix('#s-quality'), tracks: [],
   };
   try {
@@ -374,7 +374,7 @@ $('#d-render-btn').addEventListener('click', async () => {
     album: $('#d-album').value, year: $('#d-year').value,
     score: $('#d-score').value, auto: $('#d-auto').checked,
     aspects: detailAspects(), take: $('#d-take').value.trim(),
-    wave: $('#d-wave').value, duration: '20',
+    duration: '20',
     aspect: $('#d-aspect').value + qualitySuffix('#d-quality'), tracks: [],
   };
   try {
