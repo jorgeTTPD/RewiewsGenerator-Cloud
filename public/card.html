@@ -518,18 +518,18 @@ function renderSong(t){
   ctx.save(); ctx.fillStyle='#f0f0f0'; ctx.font=font(800,66);
   ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=18*u;
   titleLines.forEach((ln,i)=>ctx.fillText(ln,cx,titleY+i*72*u)); ctx.restore();
-  const artistY=titleY+titleLines.length*72*u+6*u;
+  const artistY=titleY+titleLines.length*72*u-18*u;
   ctx.save(); ctx.fillStyle='#d8d8d8'; ctx.font=font(600,40);
   ctx.shadowColor=col; ctx.shadowBlur=12*u;
   ctx.fillText(cfg.artist||'',cx,artistY); ctx.restore();
   const albumLine=[cfg.album, cfg.year && '('+cfg.year+')'].filter(Boolean).join(' ');
   if(albumLine){ ctx.save(); ctx.fillStyle='rgba(216,216,216,.72)'; ctx.font=font(500,28);
     ctx.fillText(albumLine,cx,artistY+38*u); ctx.restore(); }
-  const scoreY=artistY+(albumLine?150:125)*u, wordY=scoreY+58*u;
+  const scoreY=artistY+(albumLine?170:145)*u, wordY=scoreY+62*u;
   const pulse=1+.07*Math.sin(t*1.6);
-  ctx.save(); ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=50*u*pulse; ctx.font=font(900,130);
+  ctx.save(); ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=50*u*pulse; ctx.font=font(900,150);
   ctx.fillText(shown.toFixed(1),cx,scoreY); ctx.restore();
-  ctx.save(); ctx.fillStyle=col; ctx.font=font(700,40);
+  ctx.save(); ctx.fillStyle=col; ctx.font=font(700,44);
   ctx.fillText(SONG_WORDS[Math.max(0,Math.min(10,Math.floor(shown)))],cx,wordY); ctx.restore();
 
   const takeLines=cfg.take?vWrap('“'+cfg.take+'”',W*.86,font(400,38,'italic'),4):[];
