@@ -52,6 +52,9 @@ const ellipsize=(text,maxWidth,fnt)=>{
   while(s.length && ctx.measureText(s+'…').width>maxWidth) s=s.slice(0,-1);
   return s+'…';
 };
+const fitFont=(text,maxWidth,weight,size,minSize)=>{ let s=size; ctx.font=font(weight,s);
+  while(s>minSize && ctx.measureText(String(text||'')).width>maxWidth){ s-=1; ctx.font=font(weight,s); }
+  return ctx.font; };
 const rr=(x,y,w,h,r)=>{ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); };
 
 // ── datos ──
@@ -589,11 +592,13 @@ function renderSongDetail(t){
   ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=16*u;
   titleLines.forEach((ln,i)=>ctx.fillText(ln,xR,titleY+i*62*u)); ctx.restore();
   const artistY=titleY+titleLines.length*62*u-13*u;
-  ctx.save(); ctx.textAlign='left'; ctx.fillStyle='#f0f0f0'; ctx.font=font(600,32);
-  ctx.fillText(ellipsize(cfg.artist||'',rightW,font(600,32)),xR,artistY); ctx.restore();
+  ctx.save(); ctx.textAlign='left'; ctx.fillStyle='#f0f0f0';
+  ctx.font=fitFont(cfg.artist||'',rightW,600,32,22);
+  ctx.fillText(ellipsize(cfg.artist||'',rightW,ctx.font),xR,artistY); ctx.restore();
   const albumLine=[cfg.album,cfg.year&&'('+cfg.year+')'].filter(Boolean).join(' ');
-  if(albumLine){ ctx.save(); ctx.textAlign='left'; ctx.fillStyle='rgba(216,216,216,.7)'; ctx.font=font(500,24);
-    ctx.fillText(ellipsize(albumLine,rightW,font(500,24)),xR,artistY+42*u); ctx.restore(); }
+  if(albumLine){ ctx.save(); ctx.textAlign='left'; ctx.fillStyle='rgba(216,216,216,.7)';
+    ctx.font=fitFont(albumLine,rightW,500,24,17);
+    ctx.fillText(ellipsize(albumLine,rightW,ctx.font),xR,artistY+42*u); ctx.restore(); }
   const scoreY=artistY+145*u, pulse=1+.07*Math.sin(t*1.6);
   ctx.save(); ctx.textAlign='left'; ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=50*u*pulse;
   ctx.font=font(900,120); const num=live.toFixed(1);
