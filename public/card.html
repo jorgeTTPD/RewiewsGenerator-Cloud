@@ -590,10 +590,10 @@ function renderSongDetail(t){
   titleLines.forEach((ln,i)=>ctx.fillText(ln,xR,titleY+i*62*u)); ctx.restore();
   const artistY=titleY+titleLines.length*62*u-13*u;
   ctx.save(); ctx.textAlign='left'; ctx.fillStyle='#f0f0f0'; ctx.font=font(600,32);
-  ctx.fillText(cfg.artist||'',xR,artistY); ctx.restore();
+  ctx.fillText(ellipsize(cfg.artist||'',rightW,font(600,32)),xR,artistY); ctx.restore();
   const albumLine=[cfg.album,cfg.year&&'('+cfg.year+')'].filter(Boolean).join(' ');
   if(albumLine){ ctx.save(); ctx.textAlign='left'; ctx.fillStyle='rgba(216,216,216,.7)'; ctx.font=font(500,24);
-    ctx.fillText(albumLine,xR,artistY+42*u); ctx.restore(); }
+    ctx.fillText(ellipsize(albumLine,rightW,font(500,24)),xR,artistY+42*u); ctx.restore(); }
   const scoreY=artistY+145*u, pulse=1+.07*Math.sin(t*1.6);
   ctx.save(); ctx.textAlign='left'; ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=50*u*pulse;
   ctx.font=font(900,120); const num=live.toFixed(1);
