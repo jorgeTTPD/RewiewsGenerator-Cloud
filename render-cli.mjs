@@ -65,10 +65,16 @@ async function waitReady() {
 }
 await waitReady();
 const out = process.env.OUT || 'render.mp4';
-const r = await fetch(`http://localhost:${port}/api/render`, {
-  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg),
+await writeFile('render-request.json', JSON.stringify(cfg));
+const code = await new Promise((resolve, reject) => {
+  const c = spawn('curl', ['-s', '-X', 'POST', '-H', 'Content-Type: application/json',
+    '--data-binary', '@render-request.json', '-o', out, '-w', '%{http_code}',
+    `http://localhost:${port}/api/render`]);
+  let txt = '';
+  c.stdout.on('data', d => { txt += d; });
+  c.on('error', reject);
+  c.on('exit', () => resolve(txt.trim()));
 });
-if (!r.ok) { server.kill(); throw new Error(await r.text()); }
-await writeFile(out, Buffer.from(await r.arrayBuffer()));
 server.kill();
+if (code !== '200') throw new Error('render HTTP ' + code + ': ' + (await readFile(out, 'utf8').catch(() => '')));
 console.log('render listo:', out);
