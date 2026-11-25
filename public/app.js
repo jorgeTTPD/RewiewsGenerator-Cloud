@@ -387,7 +387,7 @@ $('#d-search-btn').addEventListener('click', async () => {
 let lastDetailUrl = null;
 $('#d-render-btn').addEventListener('click', async () => {
   const btn = $('#d-render-btn'); btn.disabled = true;
-  $('#d-status').textContent = 'Renderizando… (8 s de aspectos + 12 s final)';
+  $('#d-status').textContent = 'Renderizando… (8 s de aspectos + 17 s final)';
   const cfg = {
     mode: 'song-detail', style: 'song',
     title: $('#d-title').value.trim(), artist: $('#d-artist').value.trim(),
@@ -396,7 +396,7 @@ $('#d-render-btn').addEventListener('click', async () => {
     score: $('#d-score').value, auto: $('#d-auto').checked,
     aspects: detailAspects(), take: $('#d-take').value.trim(),
     audio: $('#d-audio').value, audioStart: $('#d-audio-start').value,
-    panel: $('#d-panel').value, duration: '20',
+    panel: $('#d-panel').value, duration: '25',
     aspect: $('#d-aspect').value + qualitySuffix('#d-quality'), tracks: [],
   };
   try {

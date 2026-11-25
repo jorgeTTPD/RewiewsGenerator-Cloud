@@ -148,7 +148,7 @@ const PAGE_FADE=0.35, STEP=pageDur-PAGE_FADE;
 const tOf=i=>LIST_START+Math.floor(i/rowsPer)*STEP+(i%rowsPer)*ROW_STEP+0.15;
 let listEnd=N?tOf(N-1):0;
 const TAIL=3;
-const animDur=cfg.mode==='song' ? Math.max(4, Number(cfg.duration)||10) : cfg.mode==='song-detail' ? 20 : Math.max(listEnd, vListEnd) + TAIL;
+const animDur=cfg.mode==='song' ? Math.max(4, Number(cfg.duration)||10) : cfg.mode==='song-detail' ? 25 : Math.max(listEnd, vListEnd) + TAIL;
 
 let coverImg=null; window.__ready=false;
 let bgCache=null;   // fondo precalculado: el blur por frame era prohibitivo
