@@ -3,248 +3,237 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ratings Video Engine</title>
+<title>Ratings Video Engine — Studio</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="nav">
+  <header class="topbar">
     <div class="brand">
-      <div class="logo">R</div>
+      <span class="brand-mark">R</span>
       <div>
-        <h1>Ratings Video Engine</h1>
-        <p>Video card con datos de MusicBrainz + Cover Art Archive</p>
+        <strong>Ratings Studio</strong>
+        <span>Video cards con metadata real</span>
       </div>
+    </div>
+    <div class="topbar-right">
+      <span class="dot"></span><span>MusicBrainz · CAA</span>
     </div>
   </header>
 
-  <main class="content">
-    <div class="mode-tabs">
-      <button class="mode-tab active" data-mode="album">Álbum</button>
-      <button class="mode-tab" data-mode="song">Canción</button>
-      <button class="mode-tab" data-mode="song-detail">Canción detallada</button>
+  <main class="shell">
+    <div class="page-head">
+      <p class="eyebrow">VIDEO CARD STUDIO</p>
+      <h1>Crea tu video de reseña</h1>
+      <p class="lead">Busca un álbum o califica una canción, ajusta el estilo y exporta un MP4 listo para publicar.</p>
     </div>
 
+    <nav class="mode-tabs" aria-label="Modo de tarjeta">
+      <button class="mode-tab active" data-mode="album" type="button">Álbum</button>
+      <button class="mode-tab" data-mode="song" type="button">Canción</button>
+      <button class="mode-tab" data-mode="song-detail" type="button">Canción detallada</button>
+    </nav>
+
+    <!-- ── MODO ÁLBUM ── -->
     <div id="mode-album">
-    <section class="search-section">
-      <h2>Busca un álbum</h2>
-      <form id="search-form" class="search">
-        <input id="q" type="search" placeholder="Escribe el nombre del álbum…" autocomplete="off" autofocus>
-        <button type="submit">Buscar</button>
-      </form>
-      <div id="results" class="results"></div>
-    </section>
-
-    </div><!-- /mode-album -->
-
-    <section id="mode-song" class="editor hidden">
-      <h2>Tarjeta de canción</h2>
-      <div class="search song-search">
-        <input id="s-q" type="search" placeholder="Canción…" autocomplete="off">
-        <input id="s-q-artist" type="search" placeholder="Artista…" autocomplete="off">
-        <button id="s-search-btn" type="button">Buscar canción</button>
-      </div>
-      <div class="hint">Nombre y artista se combinan para una búsqueda exacta.</div>
-      <div id="s-results" class="results"></div>
-      <div class="editor-body">
-        <input id="s-album" type="hidden">
-        <input id="s-year" type="hidden">
-        <label>Nombre de la canción <input id="s-title" type="text" placeholder="Love Story"></label>
-        <label>Artista <input id="s-artist" type="text" placeholder="Taylor Swift"></label>
-        <label>Portada (URL) <input id="s-cover" type="text" placeholder="https://…"> <span class="hint">Si escribes aquí, reemplazas la portada local.</span></label>
-        <label>O sube una imagen local <input id="s-file" type="file" accept="image/*"></label>
-        <label>O sube un FLAC (extrae metadatos) <input id="s-flac" type="file" accept=".flac,audio/flac"></label>
-        <div id="s-meta-note" class="hint"></div>
-        <label>Calificación
-          <span class="score-row">
-            <input id="s-score" type="range" min="0" max="10" step="0.1" value="8.7">
-            <span id="s-score-val">8.7</span>
-          </span>
-        </label>
-        <label>Opinión (opcional) <textarea id="s-take" rows="2" placeholder="¿Qué te pareció?"></textarea></label>
-        <label>Duración
-          <input id="s-duration" type="number" min="10" max="60" step="1" value="10">
-        </label>
-        <label>Formato
-          <select id="s-aspect">
-            <option value="1:1" selected>1:1 (cuadrado)</option>
-            <option value="9:16">9:16 (vertical)</option>
-            <option value="16:9">16:9 (horizontal)</option>
-          </select>
-        </label>
-        <label>Intensidad del panel
-          <select id="s-panel">
-            <option value="light">Claro</option>
-            <option value="medium">Medio</option>
-            <option value="dark" selected>Oscuro</option>
-          </select>
-        </label>
-        <label>Audio local
-          <select id="s-audio"><option value="">Sin audio</option></select>
-          <input id="s-audio-start" type="number" min="0" step="1" value="0" placeholder="Inicio (s)">
-        </label>
-        <label>Calidad
-          <select id="s-quality">
-            <option value="test">Test (rápido, baja calidad)</option>
-            <option value="2k" selected>2K (más nítido)</option>
-            <option value="hd">Full HD</option>
-          </select>
-        </label>
-      </div>
-      <div class="editor-actions">
-        <button id="song-render-btn" class="btn primary">Generar video</button>
-        <button id="song-download-btn" class="btn" disabled>Descargar MP4</button>
-      </div>
-      <div id="song-status" class="status"></div>
-      <video id="song-preview" class="preview" controls></video>
-    </section>
-
-    <section id="mode-song-detail" class="editor hidden">
-      <h2>Canción detallada</h2>
-      <div class="search song-search">
-        <input id="d-q" type="search" placeholder="Canción…" autocomplete="off">
-        <input id="d-q-artist" type="search" placeholder="Artista…" autocomplete="off">
-        <button id="d-search-btn" type="button">Buscar canción</button>
-      </div>
-      <div class="hint">Nombre y artista se combinan para una búsqueda exacta. Duración: 8 s de aspectos + el resto de tarjeta completa.</div>
-      <div id="d-meta-note" class="hint"></div>
-      <div id="d-results" class="results"></div>
-      <div class="editor-body">
-        <input id="d-album" type="hidden">
-        <input id="d-year" type="hidden">
-        <label>Nombre de la canción <input id="d-title" type="text" placeholder="Thunder"></label>
-        <label>Artista <input id="d-artist" type="text" placeholder="Imagine Dragons"></label>
-        <label>Portada (URL) <input id="d-cover" type="text" placeholder="https://…"> <span class="hint">Si escribes aquí, reemplazas la portada local.</span></label>
-        <label>O sube imagen / FLAC
-          <input id="d-file" type="file" accept="image/*">
-          <input id="d-flac" type="file" accept=".flac,audio/flac">
-        </label>
-        <label>Idioma de los aspectos
-          <select id="d-lang">
-            <option value="es" selected>Español</option>
-            <option value="en">English</option>
-          </select>
-        </label>
-        <label id="d-aspects-title">Aspectos (Identidad · Letra · Instrumental · Voz · Producción)</label>
-        <div class="aspects">
-            <label><span id="d-l0">Identidad</span> <input id="d-a0" type="range" min="0" max="10" step="0.1" value="7"><span id="d-a0v">7.0</span></label>
-            <label><span id="d-l1">Letra</span> <input id="d-a1" type="range" min="0" max="10" step="0.1" value="7"><span id="d-a1v">7.0</span></label>
-            <label><span id="d-l2">Instrumental</span> <input id="d-a2" type="range" min="0" max="10" step="0.1" value="7"><span id="d-a2v">7.0</span></label>
-            <label><span id="d-l3">Voz</span> <input id="d-a3" type="range" min="0" max="10" step="0.1" value="7"><span id="d-a3v">7.0</span></label>
-            <label><span id="d-l4">Producción</span> <input id="d-a4" type="range" min="0" max="10" step="0.1" value="7"><span id="d-a4v">7.0</span></label>
+      <section class="panel">
+        <div class="step-head">
+          <span class="step">01</span>
+          <div><h2>Buscar álbum</h2><p>Busca por nombre y artista; abrimos la edición más completa.</p></div>
         </div>
-        <label class="score-label">Nota general
-          <span class="score-row">
-            <input id="d-score" type="range" min="0" max="10" step="0.1" value="7">
-            <span id="d-score-val">7.0</span>
-          </span>
-          <span class="auto-row"><input id="d-auto" type="checkbox" checked> Auto: promedio de aspectos</span>
-        </label>
-        <label>Opinión (opcional) <textarea id="d-take" rows="2" placeholder="¿Qué te pareció?"></textarea></label>
-        <label>Duración
-          <select id="d-duration">
-            <option value="20">20 s</option>
-            <option value="25" selected>25 s</option>
-            <option value="30">30 s</option>
-          </select>
-        </label>
-        <label>Formato
-          <select id="d-aspect">
-            <option value="1:1" selected>1:1 (cuadrado)</option>
-            <option value="9:16">9:16 (vertical)</option>
-          </select>
-        </label>
-        <label>Intensidad del panel
-          <select id="d-panel">
-            <option value="light">Claro</option>
-            <option value="medium">Medio</option>
-            <option value="dark" selected>Oscuro</option>
-          </select>
-        </label>
-        <label>Audio local
-          <select id="d-audio"><option value="">Sin audio</option></select>
-          <input id="d-audio-start" type="number" min="0" step="1" value="0" placeholder="Inicio (s)">
-        </label>
-        <label>Calidad
-          <select id="d-quality">
-            <option value="test">Test (rápido, baja calidad)</option>
-            <option value="2k" selected>2K (más nítido)</option>
-            <option value="hd">Full HD</option>
-          </select>
-        </label>
-      </div>
-      <div class="editor-actions">
-        <button id="d-render-btn" class="btn primary">Generar video</button>
-        <button id="d-download-btn" class="btn" disabled>Descargar MP4</button>
-      </div>
-      <div id="d-status" class="status"></div>
-      <video id="d-preview" class="preview" controls></video>
-    </section>
+        <form id="search-form" class="search-row">
+          <input id="q" type="search" placeholder="Álbum o artista…" autocomplete="off" autofocus>
+          <button class="btn primary" type="submit">Buscar</button>
+        </form>
+        <div id="results" class="results"></div>
+      </section>
 
-    <section id="editor" class="editor hidden">
-      <div class="editor-head">
-        <div>
-          <h3 id="e-album">—</h3>
-          <p id="e-artist">—</p>
+      <section id="editor" class="panel editor hidden">
+        <div class="step-head">
+          <span class="step">02</span>
+          <div><h2>Calificar canciones</h2><p>La nota general se calcula con el promedio de las canciones que puntúes.</p></div>
         </div>
-        <img id="e-cover" class="cover" alt="">
-      </div>
+        <div class="album-head">
+          <img id="e-cover" class="album-cover" alt="">
+          <div>
+            <h3 id="e-album">—</h3>
+            <p id="e-artist">—</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="e-score">Nota general</label>
+            <div class="range-row">
+              <input id="e-score" type="range" min="0" max="10" step="0.1" value="8.5">
+              <output id="e-score-val">8.5</output>
+            </div>
+            <label class="check"><input id="e-auto" type="checkbox" checked> Auto: promedio de las canciones</label>
+          </div>
+          <div class="field">
+            <label for="e-take">Opinión</label>
+            <textarea id="e-take" rows="3" placeholder="¿Qué te pareció el álbum?"></textarea>
+          </div>
+          <div class="field">
+            <label for="e-user">Tu nombre</label>
+            <input id="e-user" type="text" placeholder="@tu" value="@tu">
+          </div>
+          <div class="field">
+            <label for="e-aspect">Formato</label>
+            <select id="e-aspect">
+              <option value="9:16" selected>9:16 · Vertical</option>
+              <option value="1:1">1:1 · Cuadrado</option>
+              <option value="16:9">16:9 · Horizontal</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="e-style">Estilo de la tarjeta</label>
+            <select id="e-style">
+              <option value="glass">Glass (cristal)</option>
+              <option value="vertical">Vertical clásico</option>
+              <option value="solid">Sólido (bloques planos)</option>
+              <option value="album">Tonos del álbum</option>
+              <option value="sunset">Sunset</option>
+              <option value="minimal">Minimal</option>
+              <option value="vinyl">Vinyl</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="e-quality">Calidad</label>
+            <select id="e-quality">
+              <option value="test">Test · rápido</option>
+              <option value="2k">2K · máxima</option>
+              <option value="hd">Full HD</option>
+            </select>
+          </div>
+        </div>
+        <div class="tracks-section">
+          <div class="section-title"><h3>Canciones</h3><span id="tracks-count" class="pill muted"></span></div>
+          <div id="e-tracks" class="tracks"></div>
+        </div>
+        <div class="action-bar">
+          <button id="render-btn" class="btn primary" type="button">Generar video</button>
+          <button id="download-btn" class="btn" type="button" disabled>Descargar MP4</button>
+          <span id="status" class="status"></span>
+        </div>
+        <video id="preview" class="preview" controls></video>
+      </section>
+    </div>
 
-      <div class="editor-body">
-        <label class="score-label">Puntuación general
-          <span class="score-row">
-            <input id="e-score" type="range" min="0" max="10" step="0.1" value="8.5">
-            <span id="e-score-val">8.5</span>
-          </span>
-          <span class="auto-row"><input id="e-auto" type="checkbox" checked> Auto: promedio de las canciones</span>
-        </label>
-        <label>Opinión del álbum
-          <textarea id="e-take" rows="3" placeholder="¿Qué te pareció el álbum?"></textarea>
-        </label>
-        <label>Tu nombre
-          <input id="e-user" type="text" placeholder="@tu" value="@tu">
-        </label>
-        <label>Formato
-          <select id="e-aspect">
-            <option value="9:16" selected>9:16 (vertical)</option>
-            <option value="1:1">1:1 (cuadrado)</option>
-            <option value="16:9">16:9 (horizontal)</option>
-          </select>
-        </label>
-        <label>Calidad
-          <select id="e-quality">
-            <option value="test">Test (rápido, baja calidad)</option>
-            <option value="2k" selected>2K (más nítido)</option>
-            <option value="hd">Full HD</option>
-          </select>
-        </label>
-        <label>Estilo de la tarjeta
-          <select id="e-style">
-            <option value="glass" selected>Glass (cristal)</option>
-            <option value="vertical">Vertical clásico (portada + score gigante)</option>
-            <option value="solid">Sólido (bloques planos)</option>
-            <option value="album">Tonos del álbum</option>
-            <option value="sunset">Sunset (degradado cálido)</option>
-            <option value="minimal">Minimal (blanco sobre negro)</option>
-            <option value="vinyl">Vinyl (oro sobre negro)</option>
-          </select>
-        </label>
-        <p class="hint">La duración se calcula sola: canciones + ≥10 s estáticos al final.</p>
-      </div>
+    <!-- ── MODO CANCIÓN ── -->
+    <div id="mode-song" class="hidden">
+      <section class="panel">
+        <div class="step-head">
+          <span class="step">01</span>
+          <div><h2>Buscar canción</h2><p>Escribe canción y artista para una búsqueda exacta.</p></div>
+        </div>
+        <div class="search-row">
+          <input id="s-q" type="search" placeholder="Canción…" autocomplete="off">
+          <input id="s-q-artist" type="search" placeholder="Artista…" autocomplete="off">
+          <button id="s-search-btn" class="btn primary" type="button">Buscar</button>
+        </div>
+        <div id="s-results" class="results"></div>
+      </section>
 
-      <div class="tracks-section">
-        <h4>Califica cada canción <span id="tracks-count" class="muted"></span></h4>
-        <div id="e-tracks" class="tracks"></div>
-      </div>
+      <section class="panel">
+        <div class="step-head">
+          <span class="step">02</span>
+          <div><h2>Tarjeta de canción</h2><p>Un solo fotograma animado: portada, nota y tu opinión.</p></div>
+        </div>
+        <div class="form-grid">
+          <input id="s-album" type="hidden"><input id="s-year" type="hidden">
+          <div class="field"><label for="s-title">Nombre de la canción</label><input id="s-title" type="text" placeholder="Love Story"></div>
+          <div class="field"><label for="s-artist">Artista</label><input id="s-artist" type="text" placeholder="Taylor Swift"></div>
+          <div class="field span-2"><label for="s-cover">Portada (URL)</label><input id="s-cover" type="text" placeholder="https://…"><span class="hint">Escribir aquí reemplaza la portada local.</span></div>
+          <div class="field span-2">
+            <label>Imagen local o FLAC</label>
+            <div class="file-row"><input id="s-file" type="file" accept="image/*"><input id="s-flac" type="file" accept=".flac,audio/flac"></div>
+            <span id="s-meta-note" class="hint"></span>
+          </div>
+          <div class="field">
+            <label for="s-score">Calificación</label>
+            <div class="range-row"><input id="s-score" type="range" min="0" max="10" step="0.1" value="8.5"><output id="s-score-val">8.5</output></div>
+          </div>
+          <div class="field span-2"><label for="s-take">Opinión (opcional)</label><textarea id="s-take" rows="2" placeholder="¿Qué te pareció?"></textarea></div>
+          <div class="field"><label for="s-panel">Intensidad del panel</label><select id="s-panel"><option value="light">Claro</option><option value="medium">Medio</option><option value="dark" selected>Oscuro</option></select></div>
+          <div class="field"><label for="s-duration">Duración</label><select id="s-duration"><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="40">40 s</option><option value="60">60 s</option></select></div>
+          <div class="field"><label for="s-aspect">Formato</label><select id="s-aspect"><option value="1:1" selected>1:1 · Cuadrado</option><option value="9:16">9:16 · Vertical</option><option value="16:9">16:9 · Horizontal</option></select></div>
+          <div class="field"><label for="s-quality">Calidad</label><select id="s-quality"><option value="test">Test · rápido</option><option value="2k" selected>2K · máxima</option><option value="hd">Full HD</option></select></div>
+          <div class="field"><label for="s-audio">Audio local</label><select id="s-audio"><option value="">Sin audio</option></select></div>
+          <div class="field"><label for="s-audio-start">Inicio del audio (s)</label><input id="s-audio-start" type="number" min="0" step="1" value="0"></div>
+        </div>
+        <div class="action-bar">
+          <button id="song-render-btn" class="btn primary" type="button">Generar video</button>
+          <button id="song-download-btn" class="btn" type="button" disabled>Descargar MP4</button>
+          <span id="song-status" class="status"></span>
+        </div>
+        <video id="song-preview" class="preview" controls></video>
+      </section>
+    </div>
 
-      <div class="editor-actions">
-        <button id="render-btn" class="btn primary">Generar video</button>
-        <button id="download-btn" class="btn" disabled>Descargar MP4</button>
-      </div>
-      <div id="status" class="status"></div>
-      <video id="preview" class="preview" controls></video>
-    </section>
+    <!-- ── MODO CANCIÓN DETALLADA ── -->
+    <div id="mode-song-detail" class="hidden">
+      <section class="panel">
+        <div class="step-head">
+          <span class="step">01</span>
+          <div><h2>Buscar canción</h2><p>Canción y artista se combinan para una búsqueda exacta.</p></div>
+        </div>
+        <div class="search-row">
+          <input id="d-q" type="search" placeholder="Canción…" autocomplete="off">
+          <input id="d-q-artist" type="search" placeholder="Artista…" autocomplete="off">
+          <button id="d-search-btn" class="btn primary" type="button">Buscar</button>
+        </div>
+        <div id="d-results" class="results"></div>
+      </section>
+
+      <section class="panel">
+        <div class="step-head">
+          <span class="step">02</span>
+          <div><h2>Canción detallada</h2><p>Cinco aspectos con nota numérica y análisis general.</p></div>
+        </div>
+        <div class="form-grid">
+          <input id="d-album" type="hidden"><input id="d-year" type="hidden">
+          <div class="field"><label for="d-title">Nombre de la canción</label><input id="d-title" type="text" placeholder="Thunder"></div>
+          <div class="field"><label for="d-artist">Artista</label><input id="d-artist" type="text" placeholder="Imagine Dragons"></div>
+          <div class="field span-2"><label for="d-cover">Portada (URL)</label><input id="d-cover" type="text" placeholder="https://…"><span class="hint">Escribir aquí reemplaza la portada local.</span></div>
+          <div class="field span-2">
+            <label>Imagen local o FLAC</label>
+            <div class="file-row"><input id="d-file" type="file" accept="image/*"><input id="d-flac" type="file" accept=".flac,audio/flac"></div>
+            <span id="d-meta-note" class="hint"></span>
+          </div>
+          <div class="field"><label for="d-lang">Idioma de los aspectos</label><select id="d-lang"><option value="es" selected>Español</option><option value="en">English</option></select></div>
+          <div class="field span-2">
+            <label id="d-aspects-title">Aspectos (Identidad · Letra · Instrumental · Voz · Producción)</label>
+            <div class="aspects">
+              <label><span id="d-l0">Identidad</span><input id="d-a0" type="range" min="0" max="10" step="0.1" value="7"><output id="d-a0v">7.0</output></label>
+              <label><span id="d-l1">Letra</span><input id="d-a1" type="range" min="0" max="10" step="0.1" value="7"><output id="d-a1v">7.0</output></label>
+              <label><span id="d-l2">Instrumental</span><input id="d-a2" type="range" min="0" max="10" step="0.1" value="7"><output id="d-a2v">7.0</output></label>
+              <label><span id="d-l3">Voz</span><input id="d-a3" type="range" min="0" max="10" step="0.1" value="7"><output id="d-a3v">7.0</output></label>
+              <label><span id="d-l4">Producción</span><input id="d-a4" type="range" min="0" max="10" step="0.1" value="7"><output id="d-a4v">7.0</output></label>
+            </div>
+          </div>
+          <div class="field">
+            <label for="d-score">Nota general</label>
+            <div class="range-row"><input id="d-score" type="range" min="0" max="10" step="0.1" value="7"><output id="d-score-val">7.0</output></div>
+            <label class="check"><input id="d-auto" type="checkbox" checked> Auto: promedio de los aspectos</label>
+          </div>
+          <div class="field span-2"><label for="d-take">Opinión (opcional)</label><textarea id="d-take" rows="2" placeholder="¿Qué te pareció?"></textarea></div>
+          <div class="field"><label for="d-duration">Duración</label><select id="d-duration"><option value="20">20 s</option><option value="25" selected>25 s</option><option value="30">30 s</option></select></div>
+          <div class="field"><label for="d-aspect">Formato</label><select id="d-aspect"><option value="1:1" selected>1:1 · Cuadrado</option><option value="9:16">9:16 · Vertical</option></select></div>
+          <div class="field"><label for="d-panel">Intensidad del panel</label><select id="d-panel"><option value="light">Claro</option><option value="medium">Medio</option><option value="dark" selected>Oscuro</option></select></div>
+          <div class="field"><label for="d-quality">Calidad</label><select id="d-quality"><option value="test">Test · rápido</option><option value="2k" selected>2K · máxima</option><option value="hd">Full HD</option></select></div>
+          <div class="field"><label for="d-audio">Audio local</label><select id="d-audio"><option value="">Sin audio</option></select></div>
+          <div class="field"><label for="d-audio-start">Inicio del audio (s)</label><input id="d-audio-start" type="number" min="0" step="1" value="0"></div>
+        </div>
+        <div class="action-bar">
+          <button id="d-render-btn" class="btn primary" type="button">Generar video</button>
+          <button id="d-download-btn" class="btn" type="button" disabled>Descargar MP4</button>
+          <span id="d-status" class="status"></span>
+        </div>
+        <video id="d-preview" class="preview" controls></video>
+      </section>
+    </div>
+
+    <footer class="footer">Ratings Video Engine · render local con Playwright + ffmpeg</footer>
   </main>
-
   <script src="/app.js"></script>
 </body>
 </html>
