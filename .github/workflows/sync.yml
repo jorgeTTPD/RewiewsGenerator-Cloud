@@ -1,0 +1,21 @@
+name: Mirror to cloud
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.CLOUD_DEPLOY_KEY }}
+      - name: Push to cloud repo
+        run: |
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          git remote add cloud git@github.com:jorgeTTPD/RewiewsGenerator-Cloud.git
+          git push cloud main --force

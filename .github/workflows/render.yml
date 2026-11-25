@@ -1,0 +1,64 @@
+name: Render video
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'song o song-detail'
+        required: true
+        default: 'song-detail'
+        type: choice
+        options: [song-detail, song]
+      title: { description: 'Título de la canción', required: true, type: string }
+      artist: { description: 'Artista', required: true, type: string }
+      cover: { description: 'URL de portada o ruta en assets/', required: false, type: string }
+      album: { description: 'Álbum', required: false, type: string }
+      year: { description: 'Año', required: false, type: string }
+      scores: { description: '5 notas separadas por coma (9.2,9.8,10,8.8,9.2)', required: false, type: string }
+      opinion: { description: 'Opinión', required: false, type: string }
+      duration: { description: 'Duración en segundos', required: false, default: '25', type: string }
+      lang: { description: 'Idioma de aspectos', required: false, default: 'es', type: choice, options: [es, en] }
+      aspect: { description: 'Formato', required: false, default: '1:1', type: choice, options: ['1:1', '9:16', '16:9'] }
+      quality: { description: 'Calidad', required: false, default: '2k', type: choice, options: [hd, 2k, 3k, 4k] }
+      panel: { description: 'Panel', required: false, default: 'dark', type: choice, options: [light, medium, dark] }
+      audio: { description: 'Audio en assets/ (ej. assets/song.flac)', required: false, type: string }
+      audio_start: { description: 'Inicio del audio en segundos', required: false, default: '0', type: string }
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Instalar ffmpeg y Playwright
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Renderizar
+        env:
+          MODE: ${{ inputs.mode }}
+          TITLE: ${{ inputs.title }}
+          ARTIST: ${{ inputs.artist }}
+          COVER: ${{ inputs.cover }}
+          ALBUM: ${{ inputs.album }}
+          YEAR: ${{ inputs.year }}
+          SCORES: ${{ inputs.scores }}
+          OPINION: ${{ inputs.opinion }}
+          DURATION: ${{ inputs.duration }}
+          LANG: ${{ inputs.lang }}
+          ASPECT: ${{ inputs.aspect }}
+          QUALITY: ${{ inputs.quality }}
+          PANEL: ${{ inputs.panel }}
+          AUDIO: ${{ inputs.audio }}
+          AUDIO_START: ${{ inputs.audio_start }}
+          OUT: render.mp4
+          ALLOW_4K: '1'
+        run: node render-cli.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ inputs.quality }}
+          path: render.mp4
+          retention-days: 30
