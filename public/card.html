@@ -429,7 +429,7 @@ function renderVertical(t) {
   // tracklist paginada con crossfade entre fotogramas
   let listRowsDrawn = nRows;
   if (nRows) {
-    const x0 = (W - V.contentW)/2;
+    const x0 = (W - V.contentW)/2, rowW = V.contentW*0.70;
     const page = Math.max(0, Math.min(V_PAGES-1, Math.floor((t-V_LIST_START)/V_STEP)));
     listRowsDrawn = V_PAGE_SONGS[page] || 0;
     const drawVPage = (pg, la, fade) => {
@@ -443,7 +443,7 @@ function renderVertical(t) {
         const tr = tracks[i], ry = rowsTop + idx*rowH + (1-rp)*12*u;
         ctx.save(); ctx.globalAlpha = rp*fade;
         ctx.fillStyle = 'rgba(255,255,255,.05)';
-        rr(x0, ry, V.contentW, rowH-6*u, 9*u); ctx.fill();
+        rr(x0, ry, rowW, rowH-6*u, 9*u); ctx.fill();
         const midY = ry + (rowH-6*u)/2;
         const ncol = scoreColor(tr.score);
         ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
@@ -451,10 +451,10 @@ function renderVertical(t) {
         ctx.shadowColor = ncol; ctx.shadowBlur = 14*u;
         ctx.fillText(String(i+1).padStart(2,'0'), x0+16*u*VS, midY);
         ctx.fillStyle = '#f0f0f0'; ctx.font = font(600, 29*VS); ctx.shadowBlur = 0;
-        ctx.fillText(vEllipsize(tr.name, V.contentW-150*u*VS, font(600,29*VS)), x0+56*u*VS, midY);
+        ctx.fillText(vEllipsize(tr.name, rowW-150*u*VS, font(600,29*VS)), x0+56*u*VS, midY);
         ctx.fillStyle = ncol; ctx.font = font(800, 29*VS); ctx.textAlign = 'right';
         ctx.shadowColor = ncol; ctx.shadowBlur = 20*u;
-        ctx.fillText(Number(tr.score).toFixed(1), x0+V.contentW-16*u*VS, midY);
+        ctx.fillText(Number(tr.score).toFixed(1), x0+rowW-16*u*VS, midY);
         ctx.shadowBlur = 0;
         ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
         ctx.restore();
@@ -603,7 +603,7 @@ function renderSongDetail(t){
   ctx.fillText(SONG_WORDS[Math.max(0,Math.min(10,Math.floor(live)))],xR+nw/2,scoreY+46*u); ctx.restore();
 
   // aspectos: etiqueta a la izquierda, nota numérica a la derecha
-  const rowsY=Math.max(scoreY+110*u,500*u), rowH=46*u, gap=6*u, x0=62*u, rowW=W-124*u;
+  const rowsY=Math.max(scoreY+110*u,500*u), rowH=46*u, gap=6*u, x0=62*u, rowW=(W-124*u)*0.70;
   for(let i=0;i<nA;i++){
     const a2=aspects[i], rv=a2.score*easeOut(seg(t,i*1.6,i*1.6+0.8));
     if(rv<=0) continue;
@@ -663,7 +663,7 @@ function renderAtMain(t){
   const tp=easeOut(seg(t,.10,.22));
   if(tp>0){ ctx.save(); ctx.globalAlpha=tp;
     const titleX=MX+cover+Math.round(28*u);
-    const titleW=ringCX-capHalf-titleX-Math.round(16*u);
+    const titleW=W-MX-titleX-Math.round(16*u);
     ctx.fillStyle='#f0f0f0'; ctx.font=font(800,52);
     ctx.fillText(ellipsize(cfg.album,titleW,font(800,52)),titleX,headerY+58*u);
     ctx.fillStyle='#e8e8e8'; ctx.font=font(600,32);
@@ -672,35 +672,13 @@ function renderAtMain(t){
       ctx.fillText(ellipsize('Calificado por '+cfg.user,titleW,font(600,24)),titleX,headerY+cover-6*u); }
     ctx.restore(); }
 
-  // rating dinámico = cápsula con palabra (sin números)
-  if(N){
-    let k=0; for(let i=0;i<N;i++) if(t>=tOf(i)) k++;
-    const sc=k?mean(k):0;
-    const col=k?scoreColor(tracks[k-1].score):ACCENT;
-    const ra=easeOut(seg(t,.16,.30));
-    const pulse=t>listEnd?1+.02*Math.sin((t-listEnd)*8):1;
-    ctx.save(); ctx.translate(ringCX,ringCY); ctx.scale(pulse,pulse); ctx.translate(-ringCX,-ringCY);
-    drawCapsule(ringCX,ringCY,sc,col,Math.min(1,ra*1.5),k&&k<N?'PARCIAL':'TOTAL');
-    ctx.restore();
-    if(k&&k<N){ ctx.save(); ctx.globalAlpha=Math.min(1,ra*1.5);
-      ctx.fillStyle='#a8a8a8'; ctx.font=font(500,16); ctx.textAlign='center';
-      ctx.fillText(`${k}/${N}`,ringCX,ringCY+Math.round(72*u/2)+30*u); ctx.restore(); }
-  } else {
-    const ra=easeOut(seg(t,.16,.34)); const pulse=t>.36?1+.02*Math.sin((t-.36)*8):1;
-    ctx.save(); ctx.translate(ringCX,ringCY); ctx.scale(pulse,pulse); ctx.translate(-ringCX,-ringCY);
-    drawCapsule(ringCX,ringCY,target0(),scoreColor(target0()),ra,'TOTAL');
-    ctx.restore();
-  }
-
-  // leyenda
-  drawLegend(easeOut(seg(t,.30,.42)));
-
   // TRACKLIST
   if(N){
     const page=Math.max(0,Math.min(pages-1,Math.floor((t-LIST_START)/STEP)));
     const hp=easeOut(seg(t,.36,.46));
     const drawPage=(pg,la,fade)=>{
       const start=pg*rowsPer, end=Math.min(N,start+rowsPer);
+      const rowW=(W-2*MX)*0.70;
       for(let i=start;i<end;i++){
         const idx=i-start;
         const rp=easeOut(seg(la,idx*ROW_STEP,idx*ROW_STEP+.3));
@@ -709,14 +687,14 @@ function renderAtMain(t){
         ctx.save(); ctx.globalAlpha=rp*fade;
         // color especial: peor rojo, mejor rosa neón; resto por rango
         const col=i===worstI?WORST:(i===bestI?BEST:scoreColor(tracks[i].score));
-        ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(MX,ry+rowH-1*u,W-2*MX,Math.max(1,1.5*u));
-        if(i===bestI||i===worstI){ ctx.fillStyle=(i===bestI?BEST:WORST)+'22'; rr(MX-14*u,ry+4*u,W-2*MX+28*u,rowH-8*u,14*u); ctx.fill(); }
+        ctx.fillStyle='rgba(255,255,255,.07)'; ctx.fillRect(MX,ry+rowH-1*u,rowW,Math.max(1,1.5*u));
+        if(i===bestI||i===worstI){ ctx.fillStyle=(i===bestI?BEST:WORST)+'22'; rr(MX-14*u,ry+4*u,rowW+28*u,rowH-8*u,14*u); ctx.fill(); }
         ctx.fillStyle=col; ctx.font=font(700,27);
         const mark=(i===bestI)?'★ ':(i===worstI?'▼ ':'');
         ctx.fillText(mark+String(i+1),MX,ry+rowH*.55);
         ctx.fillStyle='#f0f0f0'; ctx.font=font(600,31);
-        ctx.fillText(ellipsize(tracks[i].name,W-2*MX-200*u,font(600,31)),MX+84*u,ry+rowH*.55);
-        drawPill(W-MX-44*u,ry+rowH*.42,tracks[i].score,rp*fade,col);
+        ctx.fillText(ellipsize(tracks[i].name,rowW-200*u,font(600,31)),MX+84*u,ry+rowH*.55);
+        drawPill(MX+rowW-44*u,ry+rowH*.42,tracks[i].score,rp*fade,col);
         ctx.restore();
       }
     };
