@@ -19,7 +19,7 @@ on:
       duration: { description: 'Duración en segundos', required: false, default: '25', type: string }
       lang: { description: 'Idioma de aspectos', required: false, default: 'es', type: choice, options: [es, en] }
       aspect: { description: 'Formato', required: false, default: '1:1', type: choice, options: ['1:1', '9:16', '16:9'] }
-      quality: { description: 'Calidad', required: false, default: '2k', type: choice, options: [hd, 2k, 3k, 4k] }
+      quality: { description: 'Calidad', required: false, default: '2k', type: choice, options: [test, hd, 2k, 3k, 4k] }
       panel: { description: 'Panel', required: false, default: 'dark', type: choice, options: [light, medium, dark] }
       audio: { description: 'Audio en assets/ (ej. assets/song.flac)', required: false, type: string }
       audio_start: { description: 'Inicio del audio en segundos', required: false, default: '0', type: string }
