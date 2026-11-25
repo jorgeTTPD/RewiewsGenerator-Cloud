@@ -141,3 +141,6 @@ h3 { font-size: 1.3rem; }
 
 .aspects { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .aspects label { display: grid; grid-template-columns: 120px 1fr 40px; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+
+#mode-song .editor-body, #mode-song-detail .editor-body { grid-template-columns: 1fr; }
+#editor .editor-body label:nth-child(2) { grid-column: 1 / -1; }
