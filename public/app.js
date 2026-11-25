@@ -216,10 +216,10 @@ $('#s-flac').addEventListener('change', async e => {
 
 // ── Búsqueda de canciones ──
 $('#s-search-btn').addEventListener('click', async () => {
-  const title = $('#s-title').value.trim(), artist = $('#s-artist').value.trim(), raw = $('#s-q').value.trim();
+  const raw = $('#s-q').value.trim(), rawArtist = $('#s-q-artist').value.trim();
+  const title = raw || $('#s-title').value.trim(), artist = rawArtist || $('#s-artist').value.trim();
   const q = title && artist ? `recording:"${title}" AND artist:"${artist}"`
-          : title ? `recording:"${title}"`
-          : raw && artist ? `${raw} AND artist:"${artist}"` : raw;
+          : title ? `recording:"${title}"` : artist ? `artist:"${artist}"` : raw;
   if (!q) return;
   const box = $('#s-results');
   box.innerHTML = '<div class="muted">Buscando…</div>';
@@ -355,10 +355,10 @@ $('#d-flac').addEventListener('change', async e => {
 });
 
 $('#d-search-btn').addEventListener('click', async () => {
-  const title = $('#d-title').value.trim(), artist = $('#d-artist').value.trim(), raw = $('#d-q').value.trim();
+  const raw = $('#d-q').value.trim(), rawArtist = $('#d-q-artist').value.trim();
+  const title = raw || $('#d-title').value.trim(), artist = rawArtist || $('#d-artist').value.trim();
   const q = title && artist ? `recording:"${title}" AND artist:"${artist}"`
-          : title ? `recording:"${title}"`
-          : raw && artist ? `${raw} AND artist:"${artist}"` : raw;
+          : title ? `recording:"${title}"` : artist ? `artist:"${artist}"` : raw;
   if(!q) return;
   const box = $('#d-results'); box.innerHTML = '<div class="muted">Buscando…</div>';
   try {

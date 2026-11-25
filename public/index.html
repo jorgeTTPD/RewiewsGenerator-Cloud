@@ -39,10 +39,11 @@
     <section id="mode-song" class="editor hidden">
       <h2>Tarjeta de canción</h2>
       <div class="search song-search">
-        <input id="s-q" type="search" placeholder="Busca una canción…" autocomplete="off">
+        <input id="s-q" type="search" placeholder="Canción…" autocomplete="off">
+        <input id="s-q-artist" type="search" placeholder="Artista…" autocomplete="off">
         <button id="s-search-btn" type="button">Buscar canción</button>
       </div>
-      <div class="hint">Escribe también el artista en el campo de abajo para afinar la búsqueda.</div>
+      <div class="hint">Nombre y artista se combinan para una búsqueda exacta.</div>
       <div id="s-results" class="results"></div>
       <div class="editor-body">
         <input id="s-album" type="hidden">
@@ -100,10 +101,11 @@
     <section id="mode-song-detail" class="editor hidden">
       <h2>Canción detallada</h2>
       <div class="search song-search">
-        <input id="d-q" type="search" placeholder="Busca una canción…" autocomplete="off">
+        <input id="d-q" type="search" placeholder="Canción…" autocomplete="off">
+        <input id="d-q-artist" type="search" placeholder="Artista…" autocomplete="off">
         <button id="d-search-btn" type="button">Buscar canción</button>
       </div>
-      <div class="hint">Escribe también el artista abajo para afinar. Duración: 8 s de aspectos + 12 s final.</div>
+      <div class="hint">Nombre y artista se combinan para una búsqueda exacta. Duración: 8 s de aspectos + 12 s final.</div>
       <div id="d-meta-note" class="hint"></div>
       <div id="d-results" class="results"></div>
       <div class="editor-body">
