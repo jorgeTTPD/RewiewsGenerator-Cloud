@@ -4,6 +4,7 @@ import { basename, dirname, join } from 'node:path';
 import { mkdtemp, mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { chromium } from 'playwright';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -269,6 +270,8 @@ app.get('/api/audio-list', async (_req, res) => {
 const DIMS = {
   '9:16': [1080, 1920], '1:1': [1080, 1080], '16:9': [1920, 1080],
   '9:16@2k': [1440, 2560], '1:1@2k': [2160, 2160], '16:9@2k': [2560, 1440],
+  '9:16@3k': [1620, 2880], '1:1@3k': [3240, 3240], '16:9@3k': [2880, 1620],
+  '9:16@4k': [2160, 3840], '1:1@4k': [3840, 3840], '16:9@4k': [3840, 2160],
   '9:16@test': [405, 720], '1:1@test': [540, 540], '16:9@test': [720, 405],
 };
 
@@ -276,6 +279,8 @@ app.post('/api/render', async (req, res) => {
   const cfg = req.body || {};
   const [W, H] = DIMS[cfg.aspect] || DIMS['1:1'];
   const isTest = String(cfg.aspect || '').endsWith('@test');
+  const is4k = String(cfg.aspect || '').endsWith('@4k');
+  if (is4k && process.env.ALLOW_4K !== '1') return res.status(400).json({ error: '4K solo disponible en GitHub Actions' });
   const fps = isTest ? 10 : 30;
   let dir = null, browser = null;
   try {
@@ -302,15 +307,32 @@ app.post('/api/render', async (req, res) => {
     const duration = Math.max(4, Math.min(60, await page.evaluate('window.__animDuration()')));
     const frames = Math.round(duration * fps);
     const canvas = page.locator('#card');
+    const out = join(dir, 'out.mp4');
+    let ff4k = null, ff4kDone = null;
+    if (is4k) {
+      ff4k = spawn('ffmpeg', ['-y', '-f', 'image2pipe', '-framerate', String(fps), '-vcodec', 'mjpeg',
+        '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-preset', 'veryfast',
+        '-movflags', '+faststart', out]);
+      let err = '';
+      ff4k.stderr.on('data', d => { err += d; });
+      ff4kDone = new Promise((resolve, reject) => {
+        ff4k.on('error', reject);
+        ff4k.on('exit', c => c === 0 ? resolve() : reject(new Error('ffmpeg 4K exit ' + c + ': ' + err.slice(-400))));
+      });
+    }
     for (let i = 0; i < frames; i++) {
       await page.evaluate(t => window.renderAt(t), i / fps);
-      await canvas.screenshot({ path: join(dir, `f_${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 90 });
+      if (is4k) {
+        const buf = await canvas.screenshot({ type: 'jpeg', quality: 90 });
+        if (!ff4k.stdin.write(buf)) await once(ff4k.stdin, 'drain');
+      } else {
+        await canvas.screenshot({ path: join(dir, `f_${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 90 });
+      }
     }
     browser.close().catch(() => {}); browser = null;
-
-    const out = join(dir, 'out.mp4');
-    await new Promise((resolve, reject) => {
-      const preset = isTest ? 'ultrafast' : (W * H > 2073600 ? 'veryfast' : 'medium');
+    if (is4k) { ff4k.stdin.end(); await ff4kDone; }
+    else await new Promise((resolve, reject) => {
+      const preset = isTest ? 'ultrafast' : 'medium';
       const ff = spawn('ffmpeg', ['-y', '-framerate', String(fps), '-i', join(dir, 'f_%04d.jpg'),
         '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', isTest ? '26' : '18', '-preset', preset,
         '-movflags', '+faststart', out]);

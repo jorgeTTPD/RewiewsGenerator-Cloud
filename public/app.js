@@ -7,7 +7,7 @@ let current = null;      // álbum elegido
 let trackScores = [];    // number|null por canción
 let manualScore = false; // el usuario movió el slider general
 
-const qualitySuffix = id => { const v = $(id).value; return v === '2k' ? '@2k' : v === 'test' ? '@test' : ''; };
+const qualitySuffix = id => { const v = $(id).value; return v === '2k' ? '@2k' : v === '3k' ? '@3k' : v === 'test' ? '@test' : ''; };
 (async () => {
   try {
     const d = await (await fetch('/api/audio-list')).json();
