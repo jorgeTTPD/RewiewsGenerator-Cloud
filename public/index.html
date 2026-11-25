@@ -105,7 +105,7 @@
         <input id="d-q-artist" type="search" placeholder="Artista…" autocomplete="off">
         <button id="d-search-btn" type="button">Buscar canción</button>
       </div>
-      <div class="hint">Nombre y artista se combinan para una búsqueda exacta. Duración: 8 s de aspectos + 17 s final.</div>
+      <div class="hint">Nombre y artista se combinan para una búsqueda exacta. Duración: 8 s de aspectos + el resto de tarjeta completa.</div>
       <div id="d-meta-note" class="hint"></div>
       <div id="d-results" class="results"></div>
       <div class="editor-body">
@@ -140,6 +140,13 @@
           <span class="auto-row"><input id="d-auto" type="checkbox" checked> Auto: promedio de aspectos</span>
         </label>
         <label>Opinión (opcional) <textarea id="d-take" rows="2" placeholder="¿Qué te pareció?"></textarea></label>
+        <label>Duración
+          <select id="d-duration">
+            <option value="20">20 s</option>
+            <option value="25" selected>25 s</option>
+            <option value="30">30 s</option>
+          </select>
+        </label>
         <label>Formato
           <select id="d-aspect">
             <option value="1:1" selected>1:1 (cuadrado)</option>
