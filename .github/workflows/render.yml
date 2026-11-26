@@ -4,17 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'song o song-detail'
+        description: 'song, song-detail o album'
         required: true
         default: 'song-detail'
         type: choice
-        options: [song-detail, song]
+        options: [song-detail, song, album]
       title: { description: 'Título de la canción', required: true, type: string }
       artist: { description: 'Artista', required: true, type: string }
       cover: { description: 'URL de portada o ruta en assets/', required: false, type: string }
       album: { description: 'Álbum', required: false, type: string }
       year: { description: 'Año', required: false, type: string }
       scores: { description: '5 notas separadas por coma (9.2,9.8,10,8.8,9.2)', required: false, type: string }
+      tracks: { description: 'Modo álbum: Nombre|nota;Nombre|nota;...', required: false, type: string }
       opinion: { description: 'Opinión', required: false, type: string }
       duration: { description: 'Duración en segundos', required: false, default: '25', type: string }
       lang: { description: 'Idioma de aspectos', required: false, default: 'es', type: choice, options: [es, en] }
@@ -46,6 +47,7 @@ jobs:
           ALBUM: ${{ inputs.album }}
           YEAR: ${{ inputs.year }}
           SCORES: ${{ inputs.scores }}
+          TRACKS: ${{ inputs.tracks }}
           OPINION: ${{ inputs.opinion }}
           DURATION: ${{ inputs.duration }}
           LANG: ${{ inputs.lang }}

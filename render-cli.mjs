@@ -5,10 +5,17 @@ import { homedir } from 'node:os';
 
 const num = s => (s === undefined || s === '' ? 0 : Number(s));
 const scores = String(process.env.SCORES || '').split(',').map(num).filter(n => !Number.isNaN(n));
+const tracks = String(process.env.TRACKS || '').split(';').map(s => s.trim()).filter(Boolean).map(s => {
+  const [name, score] = s.split('|');
+  return { name: (name || '').trim(), score: num(score) };
+}).filter(t => t.name && !Number.isNaN(t.score));
 const labels = (process.env.LANG || 'es') === 'en'
   ? ['Identity', 'Lyrics', 'Instrumental', 'Vocals', 'Production']
   : ['Identidad', 'Letra', 'Instrumental', 'Voz', 'Producción'];
 const mode = process.env.MODE || 'song-detail';
+const isAlbum = mode === 'album';
+const aspectBase = process.env.ASPECT || '1:1';
+const style = isAlbum ? (aspectBase.startsWith('9:16') ? 'vertical' : 'album') : 'song';
 
 let cover = process.env.COVER || '';
 if (cover && !/^https?:/i.test(cover)) {
@@ -31,20 +38,21 @@ if (process.env.AUDIO) {
 }
 
 const quality = process.env.QUALITY || '2k';
-const aspectBase = process.env.ASPECT || '1:1';
 const aspect = quality === 'hd' ? aspectBase : `${aspectBase}@${quality}`;
 const auto = process.env.AUTO !== 'false';
-const score = auto && scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : (process.env.SCORE || '7');
+const avgScores = isAlbum && tracks.length ? tracks.reduce((a, t) => a + t.score, 0) / tracks.length : null;
+const score = avgScores !== null ? avgScores.toFixed(1)
+  : (auto && scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : (process.env.SCORE || '7'));
 
 const cfg = {
-  mode, style: mode === 'song' ? 'song' : 'song',
+  mode, style,
   title: process.env.TITLE || 'Untitled', artist: process.env.ARTIST || '',
   cover, album: process.env.ALBUM || '', year: process.env.YEAR || '',
-  score, auto: mode === 'song' ? undefined : auto,
-  aspects: mode === 'song' ? undefined : labels.slice(0, 5).map((label, i) => ({ label, score: scores[i] ?? 7 })),
+  score, auto: mode === 'song' || isAlbum ? undefined : auto,
+  aspects: mode === 'song' || isAlbum ? undefined : labels.slice(0, 5).map((label, i) => ({ label, score: scores[i] ?? 7 })),
   take: process.env.OPINION || '', panel: process.env.PANEL || 'dark',
   duration: process.env.DURATION || (mode === 'song' ? '40' : '25'),
-  aspect, audio, audioStart: process.env.AUDIO_START || '0', tracks: [],
+  aspect, audio, audioStart: process.env.AUDIO_START || '0', tracks: isAlbum ? tracks : [],
 };
 
 const port = 3200 + Math.floor(Math.random() * 600);

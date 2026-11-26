@@ -83,7 +83,7 @@ const VM = (() => {
   const gap = 14 * u * VS, rowH = 52 * u * VS;
   const titleLines = vWrap(cfg.album, contentW, font(800, 58*VS), 2);
   const titleH = titleLines.length * 66 * u * VS;
-  const takeLines = cfg.take ? vWrap('“'+cfg.take+'”', contentW, font(400, 47*VS, 'italic'), 4) : [];
+  const takeLines = cfg.take ? vWrap('“'+cfg.take+'”', contentW*0.83, font(400, 47*VS, 'italic'), 4) : [];
   const takeH = takeLines.length * 54 * u * VS;
   const fixed = coverV + gap + titleH + 46*u*VS + gap + 150*u*VS + gap + 30*u;
   const avail = H - 45*u - fixed;
@@ -480,7 +480,8 @@ function renderVertical(t) {
   if (HAS_TAKE) {
     const kp = easeOut(seg(t, tTakeV-.3, tTakeV+.7));
     if (kp > 0) { ctx.save(); ctx.globalAlpha = kp; ctx.fillStyle = '#e8e8e8'; ctx.font = font(400, 47*VS, 'italic');
-      M.takeLines.forEach((ln,i)=>ctx.fillText(vEllipsize(ln,V.contentW,font(400,47*VS,'italic')), W/2, y+40*u*VS+i*58*u*VS+(1-kp)*14*u)); ctx.restore(); }
+      const takeW=V.contentW*0.83, takeX=(W-V.contentW)/2+takeW/2;
+      M.takeLines.forEach((ln,i)=>ctx.fillText(vEllipsize(ln,takeW,font(400,47*VS,'italic')), takeX, y+40*u*VS+i*58*u*VS+(1-kp)*14*u)); ctx.restore(); }
   }
 
   const fo = seg(t, animDur-.4, animDur);
