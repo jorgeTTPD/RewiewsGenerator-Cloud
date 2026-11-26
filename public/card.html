@@ -480,7 +480,7 @@ function renderVertical(t) {
   if (HAS_TAKE) {
     const kp = easeOut(seg(t, tTakeV-.3, tTakeV+.7));
     if (kp > 0) { ctx.save(); ctx.globalAlpha = kp; ctx.fillStyle = '#e8e8e8'; ctx.font = font(400, 47*VS, 'italic');
-      M.takeLines.forEach((ln,i)=>ctx.fillText(vEllipsize(ln,V.contentW*0.83,font(400,47*VS,'italic')), W/2, y+40*u*VS+i*58*u*VS+(1-kp)*14*u)); ctx.restore(); }
+      M.takeLines.forEach((ln,i)=>ctx.fillText(vEllipsize(ln,V.contentW,font(400,47*VS,'italic')), W/2, y+40*u*VS+i*58*u*VS+(1-kp)*14*u)); ctx.restore(); }
   }
 
   const fo = seg(t, animDur-.4, animDur);
