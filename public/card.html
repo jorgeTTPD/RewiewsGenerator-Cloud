@@ -58,6 +58,7 @@ const fitFont=(text,maxWidth,weight,size,minSize)=>{ let s=size; ctx.font=font(w
 const rr=(x,y,w,h,r)=>{ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); };
 
 // ── datos ──
+const isAlbum = cfg.mode === 'album';
 const tracks=(cfg.tracks||[]).filter(t=>t && t.score!=null);
 const N=tracks.length;
 let bestI=-1, worstI=-1;
@@ -150,8 +151,9 @@ const pageDur=Math.max(6,rowsPer*ROW_STEP+2.2);
 const PAGE_FADE=0.35, STEP=pageDur-PAGE_FADE;
 const tOf=i=>LIST_START+Math.floor(i/rowsPer)*STEP+(i%rowsPer)*ROW_STEP+0.15;
 let listEnd=N?tOf(N-1):0;
-const TAIL=3;
-const animDur=cfg.mode==='song' ? Math.max(4, Number(cfg.duration)||10) : cfg.mode==='song-detail' ? Math.max(4, Number(cfg.duration)||25) : Math.max(listEnd, vListEnd) + TAIL;
+const TAIL=3, HOLD=isAlbum ? 5 : 0;
+const animDur=cfg.mode==='song' ? Math.max(4, Number(cfg.duration)||10) : cfg.mode==='song-detail' ? Math.max(4, Number(cfg.duration)||25) : Math.max(listEnd, vListEnd) + TAIL + HOLD;
+const holdStart=animDur-HOLD;
 
 let coverImg=null; window.__ready=false;
 let bgCache=null;   // fondo precalculado: el blur por frame era prohibitivo
@@ -171,7 +173,12 @@ function buildBgCache(){
 const V = { cover: Math.round(Math.min(W * 0.56, 560 * u)), contentW: Math.round(W * 0.84) };
 const SONG_WORDS=['Bad','Bad','Bad','Poor','Meh','Ok','Good','Great','Amazing','Iconic','Masterpiece'];
 window.__animDuration=()=>animDur;
-window.renderAt=t=>renderAtMain(t);
+window.renderAt=t=>{
+  if(isAlbum && t>holdStart){ renderAtMain(holdStart);
+    const fo=seg(t,animDur-.4,animDur);
+    if(fo>0){ ctx.fillStyle=`rgba(0,0,0,${fo})`; ctx.fillRect(0,0,W,H); }
+  } else renderAtMain(t);
+};
 function ready(){ bgCache=buildBgCache(); window.__ready=true; window.renderAt(0); }
 if(cfg.cover){ coverImg=new Image(); coverImg.onload=ready; coverImg.onerror=()=>{coverImg=null;ready();}; coverImg.src=cfg.cover; }
 else ready();
