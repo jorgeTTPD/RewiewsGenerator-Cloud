@@ -24,6 +24,10 @@ on:
       panel: { description: 'Panel', required: false, default: 'dark', type: choice, options: [light, medium, dark] }
       audio: { description: 'Audio en assets/ (ej. assets/song.flac)', required: false, type: string }
       audio_start: { description: 'Inicio del audio en segundos', required: false, default: '0', type: string }
+      bg_video: { description: 'Video de fondo en assets/ (ej. assets/hollywood-bg.mp4)', required: false, type: string }
+      bg_start: { description: 'Inicio del video de fondo en segundos', required: false, default: '0', type: string }
+      bg_volume: { description: 'Volumen del video de fondo (0 = silenciado)', required: false, default: '0', type: string }
+      score_style: { description: 'Estilo de notas', required: false, default: 'solid', type: choice, options: [solid, neon] }
 
 jobs:
   render:
@@ -56,6 +60,10 @@ jobs:
           PANEL: ${{ inputs.panel }}
           AUDIO: ${{ inputs.audio }}
           AUDIO_START: ${{ inputs.audio_start }}
+          BG_VIDEO: ${{ inputs.bg_video }}
+          BG_START: ${{ inputs.bg_start }}
+          BG_VOLUME: ${{ inputs.bg_volume }}
+          SCORE_STYLE: ${{ inputs.score_style }}
           OUT: render.mp4
           ALLOW_4K: '1'
         run: node render-cli.mjs
