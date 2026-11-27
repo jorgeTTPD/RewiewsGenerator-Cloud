@@ -197,8 +197,9 @@ function drawBgVideo(t,alpha,blur){
   if(!bgVideo || bgVideo.readyState<2) return false;
   ctx.save(); ctx.globalAlpha=alpha;
   if(blur) ctx.filter=`blur(${Math.round(blur*u)}px)`;
-  const s=Math.max(W,H)*1.6, dr=Math.sin(t*.12)*8*u;
-  ctx.drawImage(bgVideo,(W-s)/2+dr,(H-s)/2-dr,s,s);
+  const vw=bgVideo.videoWidth||W, vh=bgVideo.videoHeight||H;
+  const fit=Math.max(W/vw,H/vh), dw=vw*fit, dh=vh*fit, dr=Math.sin(t*.12)*8*u;
+  ctx.drawImage(bgVideo,(W-dw)/2+dr,(H-dh)/2-dr,dw,dh);
   ctx.restore(); ctx.filter='none'; return true;
 }
 function ready(){ bgCache=buildBgCache(); window.__ready=true; window.renderAt(0); }
