@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { readFile, writeFile, copyFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 
@@ -31,10 +31,11 @@ let audio = '';
 if (process.env.AUDIO) {
   const src = resolve(process.env.AUDIO);
   try {
+    await mkdir(join(homedir(), 'Music'), { recursive: true });
     const dest = join(homedir(), 'Music', basename(src));
     await copyFile(src, dest);
     audio = basename(src);
-  } catch {}
+  } catch (e) { console.warn('No se pudo preparar el audio:', e.message); }
 }
 
 const quality = process.env.QUALITY || '2k';
