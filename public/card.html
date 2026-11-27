@@ -13,7 +13,7 @@
 <script>
 'use strict';
 const qs = new URLSearchParams(location.search);
-let cfg = { album:'Album', artist:'Artist', cover:null, bgVideo:null, bgStart:0, bgVolume:0, score:8.5, take:'', user:'@tu', W:1080, H:1920, duration:10, tracks:[], style:'neon' };
+let cfg = { album:'Album', artist:'Artist', cover:null, bgVideo:null, bgStart:0, bgVolume:0, bgLoop:false, score:8.5, take:'', user:'@tu', W:1080, H:1920, duration:10, tracks:[], style:'neon' };
 try { if (qs.get('cfg')) cfg = { ...cfg, ...JSON.parse(qs.get('cfg')) }; } catch {}
 const STYLE = cfg.style || 'neon';
 const SOLID = (cfg.scoreStyle || 'solid') !== 'neon';
@@ -183,7 +183,9 @@ window.renderAt=t=>{
 };
 window.seekBg=async t=>{
   if(!bgVideo || !bgVideo.duration) return;
-  const target=Math.min(Math.max(0,(Number(cfg.bgStart)||0)+t),Math.max(0,bgVideo.duration-0.03));
+  const raw=(Number(cfg.bgStart)||0)+t;
+  const target=cfg.bgLoop ? Math.min(raw%bgVideo.duration,Math.max(0,bgVideo.duration-0.03))
+                          : Math.min(Math.max(0,raw),Math.max(0,bgVideo.duration-0.03));
   if(Math.abs(bgVideo.currentTime-target)<0.005) return;
   await new Promise(res=>{
     let done=false;
