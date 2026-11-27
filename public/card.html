@@ -579,7 +579,7 @@ function renderSong(t){
     takeLines.forEach((ln,i)=>ctx.fillText(ln,cx,takeY+i*50*u)); ctx.restore(); }
 
   // fade suave al finalizar
-  const fo=seg(t,Dv-.6,Dv);
+  const fo=seg(t,Dv-(cfg.bgVideo?2.2:.6),Dv);
   if(fo>0){ ctx.fillStyle=`rgba(0,0,0,${fo})`; ctx.fillRect(0,0,W,H); }
 }
 
@@ -663,7 +663,7 @@ function renderSongDetail(t){
     ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=14*u;
     takeLines.forEach((ln,i)=>ctx.fillText(vEllipsize(ln,rowW,font(400,35,'italic')),x0+rowW/2,rowsY+nA*(rowH+gap)+72*u+i*47*u)); ctx.restore();
   }
-  const fo=seg(t,Dv-.6,Dv);
+  const fo=seg(t,Dv-(cfg.bgVideo?2.2:.6),Dv);
   if(fo>0){ ctx.fillStyle=`rgba(0,0,0,${fo})`; ctx.fillRect(0,0,W,H); }
 }
 
