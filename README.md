@@ -193,6 +193,7 @@ Regla usada: si la frase empieza en `T`, poner `audio_start = T - 1 o 2` según 
 | `bg_start` | `0` | Segundo de inicio del fondo |
 | `bg_volume` | `0` | `0` = fondo silenciado; `1` = usar el audio del video |
 | `bg_zoom` | `1` | `1` = sin zoom (default); `1.6` = look ampliado clásico |
+| `bg_loop` | `false` | `true` = repetir el fondo en ciclo (útil para clips cortos) |
 | `score_style` | `solid` | `solid` (crema plano + barrita) o `neon` (glow rosa) |
 
 ## 5. Lanzar el 4K

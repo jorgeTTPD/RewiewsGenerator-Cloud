@@ -28,6 +28,7 @@ on:
       bg_start: { description: 'Inicio del video de fondo en segundos', required: false, default: '0', type: string }
       bg_volume: { description: 'Volumen del video de fondo (0 = silenciado)', required: false, default: '0', type: string }
       bg_zoom: { description: 'Zoom del fondo (1 = sin zoom, 1.6 = look clásico)', required: false, default: '1', type: string }
+      bg_loop: { description: 'Repetir el video de fondo en ciclo', required: false, default: 'false', type: choice, options: [false, true] }
       score_style: { description: 'Estilo de notas', required: false, default: 'solid', type: choice, options: [solid, neon] }
 
 jobs:
@@ -65,6 +66,7 @@ jobs:
           BG_START: ${{ inputs.bg_start }}
           BG_VOLUME: ${{ inputs.bg_volume }}
           BG_ZOOM: ${{ inputs.bg_zoom }}
+          BG_LOOP: ${{ inputs.bg_loop }}
           SCORE_STYLE: ${{ inputs.score_style }}
           OUT: render.mp4
           ALLOW_4K: '1'
