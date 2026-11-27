@@ -13,7 +13,7 @@
 <script>
 'use strict';
 const qs = new URLSearchParams(location.search);
-let cfg = { album:'Album', artist:'Artist', cover:null, score:8.5, take:'', user:'@tu', W:1080, H:1920, duration:10, tracks:[], style:'neon' };
+let cfg = { album:'Album', artist:'Artist', cover:null, bgVideo:null, bgStart:0, bgVolume:0, score:8.5, take:'', user:'@tu', W:1080, H:1920, duration:10, tracks:[], style:'neon' };
 try { if (qs.get('cfg')) cfg = { ...cfg, ...JSON.parse(qs.get('cfg')) }; } catch {}
 const STYLE = cfg.style || 'neon';
 
@@ -75,6 +75,7 @@ const ACCENT = STYLE==='album'?albumColor() : (STYLE==='sunset'?'#fb923c' : isGl
 const PANEL = cfg.panel === 'light' ? { veil:.30, g0:.13, g1:.06 }
             : cfg.panel === 'medium' ? { veil:.46, g0:.07, g1:.025 }
             : { veil:.60, g0:.05, g1:.015 };
+if(cfg.bgVideo) PANEL.veil = cfg.panel==='light' ? .18 : cfg.panel==='medium' ? .30 : .40;
 
 // ── vertical: layout + timeline paginado y balanceado ──
 const VS = 1.1;
@@ -155,7 +156,7 @@ const TAIL=3, HOLD=isAlbum ? 5 : 0;
 const animDur=cfg.mode==='song' ? Math.max(4, Number(cfg.duration)||10) : cfg.mode==='song-detail' ? Math.max(4, Number(cfg.duration)||25) : Math.max(listEnd, vListEnd) + TAIL + HOLD;
 const holdStart=animDur-HOLD;
 
-let coverImg=null; window.__ready=false;
+let coverImg=null, bgVideo=null, bgReady=false; window.__ready=false;
 let bgCache=null;   // fondo precalculado: el blur por frame era prohibitivo
 function buildBgCache(){
   const c=document.createElement('canvas'); c.width=W; c.height=H;
@@ -179,9 +180,34 @@ window.renderAt=t=>{
     if(fo>0){ ctx.fillStyle=`rgba(0,0,0,${fo})`; ctx.fillRect(0,0,W,H); }
   } else renderAtMain(t);
 };
+window.seekBg=async t=>{
+  if(!bgVideo || !bgVideo.duration) return;
+  const target=Math.min(Math.max(0,(Number(cfg.bgStart)||0)+t),Math.max(0,bgVideo.duration-0.03));
+  if(Math.abs(bgVideo.currentTime-target)<0.005) return;
+  await new Promise(res=>{
+    let done=false;
+    const fin=()=>{ if(done)return; done=true; bgVideo.removeEventListener('seeked',fin); res(); };
+    bgVideo.addEventListener('seeked',fin);
+    bgVideo.currentTime=target;
+    setTimeout(fin,4000);
+  });
+};
+function drawBgVideo(t,alpha,blur){
+  if(!bgVideo || bgVideo.readyState<2) return false;
+  ctx.save(); ctx.globalAlpha=alpha;
+  if(blur) ctx.filter=`blur(${Math.round(blur*u)}px)`;
+  const s=Math.max(W,H)*1.6, dr=Math.sin(t*.12)*8*u;
+  ctx.drawImage(bgVideo,(W-s)/2+dr,(H-s)/2-dr,s,s);
+  ctx.restore(); ctx.filter='none'; return true;
+}
 function ready(){ bgCache=buildBgCache(); window.__ready=true; window.renderAt(0); }
-if(cfg.cover){ coverImg=new Image(); coverImg.onload=ready; coverImg.onerror=()=>{coverImg=null;ready();}; coverImg.src=cfg.cover; }
-else ready();
+function initCover(){ if(cfg.cover){ coverImg=new Image(); coverImg.onload=ready; coverImg.onerror=()=>{coverImg=null;ready();}; coverImg.src=cfg.cover; } else ready(); }
+if(cfg.bgVideo){
+  bgVideo=document.createElement('video');
+  bgVideo.src=cfg.bgVideo; bgVideo.muted=true; bgVideo.playsInline=true; bgVideo.preload='auto';
+  bgVideo.addEventListener('loadeddata',()=>{bgReady=true;initCover();},{once:true});
+  bgVideo.addEventListener('error',()=>{bgVideo=null;bgReady=true;initCover();},{once:true});
+} else { bgReady=true; initCover(); }
 
 function bgPaint(alpha){
   // fondo según estilo
@@ -501,7 +527,7 @@ function renderSong(t){
   const animT=Math.min(5,Dv), shown=sc*easeOut(clamp01(t/animT)), col=scoreColor(shown);
   ctx.clearRect(0,0,W,H); ctx.textAlign='center'; ctx.textBaseline='alphabetic';
   ctx.fillStyle='#0a0a0a'; ctx.fillRect(0,0,W,H);
-  if(coverImg){
+  if(!drawBgVideo(t,1,12) && coverImg){
     ctx.save(); ctx.globalAlpha=.85; ctx.filter=`blur(${Math.round(20*u)}px)`;
     const sz=Math.max(W,H)*1.6, dr=Math.sin(t*.12)*8*u;
     ctx.drawImage(coverImg,(W-sz)/2+dr,(H-sz)/2-dr,sz,sz);
@@ -570,7 +596,7 @@ function renderSongDetail(t){
   const col=scoreColor(live);
   ctx.clearRect(0,0,W,H); ctx.textAlign='center'; ctx.textBaseline='alphabetic';
   ctx.fillStyle='#0a0a0a'; ctx.fillRect(0,0,W,H);
-  if(coverImg){
+  if(!drawBgVideo(t,1,12) && coverImg){
     ctx.save(); ctx.globalAlpha=.85; ctx.filter=`blur(${Math.round(20*u)}px)`;
     const sz=Math.max(W,H)*1.6, dr=Math.sin(t*.12)*8*u;
     ctx.drawImage(coverImg,(W-sz)/2+dr,(H-sz)/2-dr,sz,sz);

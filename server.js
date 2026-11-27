@@ -1,7 +1,7 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, join } from 'node:path';
-import { mkdtemp, mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -14,6 +14,7 @@ const PORT = process.env.PORT || 3000;
 // /tmp es tmpfs pequeño: los frames 2K pueden agotarlo (EDQUOT -122). Usar disco.
 const RENDERS_ROOT = join(homedir(), '.cache', 'rve-renders');
 const MUSIC_DIR = join(homedir(), 'Music');
+const DOWNLOADS_DIR = join(homedir(), 'Descargas');
 await mkdir(RENDERS_ROOT, { recursive: true });
 for (const name of await readdir(RENDERS_ROOT)) {
   if (name.startsWith('job-')) await rm(join(RENDERS_ROOT, name), { recursive: true, force: true }).catch(() => {});
@@ -298,7 +299,20 @@ app.post('/api/render', async (req, res) => {
         }
       } catch {}
     }
-    const payload = { ...cfg, cover: coverFile ? '/render-tmp/' + dir.split('/').pop() + '/' + coverFile : null, W, H };
+    let bgFile = null;
+    if (cfg.bgVideo) {
+      const name = basename(String(cfg.bgVideo));
+      for (const p of [String(cfg.bgVideo), join(DOWNLOADS_DIR, name), join(__dirname, 'assets', name)]) {
+        if (await stat(p).then(x => x.isFile()).catch(() => false)) {
+          bgFile = 'bg.mp4';
+          await copyFile(p, join(dir, bgFile));
+          break;
+        }
+      }
+    }
+    const jobUrl = '/render-tmp/' + dir.split('/').pop() + '/';
+    const payload = { ...cfg, cover: coverFile ? jobUrl + coverFile : null,
+      bgVideo: bgFile ? jobUrl + bgFile : null, W, H };
 
     browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
     const page = await browser.newPage({ viewport: { width: W, height: H } });
@@ -321,7 +335,7 @@ app.post('/api/render', async (req, res) => {
       });
     }
     for (let i = 0; i < frames; i++) {
-      await page.evaluate(t => window.renderAt(t), i / fps);
+      await page.evaluate(async t => { if (window.seekBg) await window.seekBg(t); window.renderAt(t); }, i / fps);
       if (is4k) {
         const buf = await canvas.screenshot({ type: 'jpeg', quality: 90 });
         if (!ff4k.stdin.write(buf)) await once(ff4k.stdin, 'drain');
@@ -340,20 +354,35 @@ app.post('/api/render', async (req, res) => {
       ff.on('exit', c => c === 0 ? resolve() : reject(new Error('ffmpeg exit ' + c)));
     });
     let finalName = 'out.mp4';
+    const aSources = [];
     if (cfg.audio) {
-      const audioName = basename(String(cfg.audio));
-      const audioPath = join(MUSIC_DIR, audioName);
-      if (await stat(audioPath).then(x => x.isFile()).catch(() => false)) {
-        finalName = 'final.mp4';
-        const start = Math.max(0, Number(cfg.audioStart) || 0);
-        await new Promise((resolve, reject) => {
-          const ff = spawn('ffmpeg', ['-y', '-stream_loop', '-1', '-ss', String(start), '-i', audioPath,
-            '-i', out, '-map', '1:v', '-map', '0:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
-            '-shortest', join(dir, finalName)]);
-          ff.on('error', reject);
-          ff.on('exit', c => c === 0 ? resolve() : reject(new Error('ffmpeg audio exit ' + c)));
-        });
-      }
+      const audioPath = join(MUSIC_DIR, basename(String(cfg.audio)));
+      if (await stat(audioPath).then(x => x.isFile()).catch(() => false))
+        aSources.push({ path: audioPath, vol: 1, loop: true, ss: Math.max(0, Number(cfg.audioStart) || 0) });
+    }
+    const bgVol = Math.max(0, Math.min(1, Number(cfg.bgVolume) || 0));
+    if (bgFile && bgVol > 0) aSources.push({ path: join(dir, bgFile), vol: bgVol, loop: false, ss: 0 });
+    if (aSources.length) {
+      finalName = 'final.mp4';
+      await new Promise((resolve, reject) => {
+        const args = ['-y'];
+        for (const s of aSources) {
+          if (s.loop) args.push('-stream_loop', '-1');
+          if (s.ss) args.push('-ss', String(s.ss));
+          args.push('-i', s.path);
+        }
+        args.push('-i', out);
+        const vidIdx = aSources.length;
+        const parts = aSources.map((s, i) => `[${i}:a]volume=${s.vol}[a${i}]`);
+        const graph = aSources.length > 1
+          ? parts.join(';') + ';' + aSources.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${aSources.length}:duration=shortest[aout]`
+          : parts[0].replace('[a0]', '[aout]');
+        args.push('-filter_complex', graph, '-map', `${vidIdx}:v`, '-map', '[aout]',
+          '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', join(dir, finalName));
+        const ff = spawn('ffmpeg', args);
+        ff.on('error', reject);
+        ff.on('exit', c => c === 0 ? resolve() : reject(new Error('ffmpeg audio exit ' + c)));
+      });
     }
     res.setHeader('Content-Type', 'video/mp4');
     res.sendFile(finalName, { root: dir }, async () => { await rm(dir, { recursive: true, force: true }).catch(() => {}); });
