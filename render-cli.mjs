@@ -55,7 +55,8 @@ const cfg = {
   duration: process.env.DURATION || (mode === 'song' ? '40' : '25'),
   aspect, audio, audioStart: process.env.AUDIO_START || '0', tracks: isAlbum ? tracks : [],
   bgVideo: process.env.BG_VIDEO || '', bgStart: Number(process.env.BG_START) || 0,
-  bgVolume: Number(process.env.BG_VOLUME) || 0, scoreStyle: process.env.SCORE_STYLE || 'solid',
+  bgVolume: Number(process.env.BG_VOLUME) || 0, bgZoom: Number(process.env.BG_ZOOM) || 1,
+  scoreStyle: process.env.SCORE_STYLE || 'solid',
 };
 
 const port = 3200 + Math.floor(Math.random() * 600);

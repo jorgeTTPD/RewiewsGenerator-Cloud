@@ -198,7 +198,8 @@ function drawBgVideo(t,alpha,blur){
   ctx.save(); ctx.globalAlpha=alpha;
   if(blur) ctx.filter=`blur(${Math.round(blur*u)}px)`;
   const vw=bgVideo.videoWidth||W, vh=bgVideo.videoHeight||H;
-  const fit=Math.max(W/vw,H/vh), dw=vw*fit, dh=vh*fit, dr=Math.sin(t*.12)*8*u;
+  const zoom=Math.max(1,Number(cfg.bgZoom)||1);
+  const fit=Math.max(W/vw,H/vh)*zoom, dw=vw*fit, dh=vh*fit, dr=Math.sin(t*.12)*8*u;
   ctx.drawImage(bgVideo,(W-dw)/2+dr,(H-dh)/2-dr,dw,dh);
   ctx.restore(); ctx.filter='none'; return true;
 }
