@@ -40,19 +40,21 @@ function runCmd(cmd, args) {
     p.on('exit', c => c === 0 ? resolve() : reject(new Error(`${cmd} ${c}: ${err.slice(-300)}`)));
   });
 }
-async function prepWrappedSlide(item, dir, idx, slideDur) {
+async function prepWrappedSlide(item, dir, idx, slideDur, keepAudio = false) {
   const src = String(item.bgVideo || '');
   if (!src) return null;
   const outName = `slide_${idx}.mp4`, out = join(dir, outName);
   if (/^https?:\/\//i.test(src)) {
     const rawBase = join(dir, `raw_${idx}`);
     try {
-      await runCmd('yt-dlp', ['--no-warnings', '-f', 'worst[ext=mp4]/worst', '-o', rawBase + '.%(ext)s', src]);
+      const fmt = item.quality === 'best' ? 'best[height<=720][ext=mp4]/best[height<=720]/worst' : 'worst[ext=mp4]/worst';
+      await runCmd('yt-dlp', ['--no-warnings', '-f', fmt, '-o', rawBase + '.%(ext)s', src]);
       const raw = (await readdir(dir)).find(f => f.startsWith(`raw_${idx}.`));
       if (!raw) return null;
       await runCmd('ffmpeg', ['-y', '-v', 'error', '-ss', String(Number(item.bgStart) || 0),
         '-t', String(Math.max(2, Math.round(slideDur))), '-i', join(dir, raw),
-        '-vf', 'crop=min(iw\\,ih):min(iw\\,ih),scale=540:540', '-an',
+        '-vf', 'crop=min(iw\\,ih):min(iw\\,ih),scale=540:540',
+        ...(keepAudio ? ['-c:a', 'aac', '-b:a', '128k'] : ['-an']),
         '-c:v', 'libx264', '-crf', '28', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
         '-movflags', '+faststart', out]);
       return outName;
@@ -321,7 +323,7 @@ app.post('/api/render', async (req, res) => {
   if (is4k && process.env.ALLOW_4K !== '1') return res.status(400).json({ error: '4K solo disponible en GitHub Actions' });
   const fps = isTest ? Math.min(20, Number(cfg.fps) || 20)
                      : Math.max(1, Math.min(60, Number(cfg.fps) || 30));
-  let dir = null, browser = null;
+  let dir = null, browser = null, wrappedAudio = null;
   try {
     dir = await mkdtemp(join(RENDERS_ROOT, 'job-'));
     let coverFile = null;
@@ -349,28 +351,47 @@ app.post('/api/render', async (req, res) => {
       }
     }
     const jobUrl = '/render-tmp/' + dir.split('/').pop() + '/';
-    if (cfg.mode === 'wrapped' && Array.isArray(cfg.slides)) {
-      const n = cfg.slides.length || 1;
-      const slideDur = Math.max(1, ((Number(cfg.duration) || 50) - (Number(cfg.introDuration) || 0)) / n);
-      for (let i = 0; i < cfg.slides.length; i++) {
-        const ph = String(cfg.slides[i].photo || '');
-        const dm = /^data:image\/[^;]+;base64,(.*)$/.exec(ph);
-        if (dm) {
-          const fn = `photo_${i}.img`;
-          await writeFile(join(dir, fn), Buffer.from(dm[1], 'base64'));
-          cfg.slides[i].photo = jobUrl + fn;
-        } else if (/^https?:\/\//i.test(ph)) {
-          try {
-            const r = await fetch(ph, { headers: { 'User-Agent': UA } });
-            if (r.ok) {
-              const fn = `photo_${i}.img`;
-              await writeFile(join(dir, fn), Buffer.from(await r.arrayBuffer()));
-              cfg.slides[i].photo = jobUrl + fn;
-            }
-          } catch {}
+    if (cfg.mode === 'wrapped') {
+      const secs = Array.isArray(cfg.sections) && cfg.sections.length
+        ? cfg.sections : [{ kind: 'songs', dir: 'lr', duration: cfg.duration, items: cfg.slides || [] }];
+      const songClips = [];
+      let vi = 0;
+      for (const sec of secs) {
+        const items = sec.items || [];
+        const per = Math.max(1, (Number(sec.duration) || 3) / Math.max(1, items.length));
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i], idx = vi++;
+          const ph = String(item.photo || '');
+          const dm = /^data:image\/[^;]+;base64,(.*)$/.exec(ph);
+          if (dm) {
+            const fn = `photo_${idx}.img`;
+            await writeFile(join(dir, fn), Buffer.from(dm[1], 'base64'));
+            item.photo = jobUrl + fn;
+          } else if (/^https?:\/\//i.test(ph)) {
+            try {
+              const r = await fetch(ph, { headers: { 'User-Agent': UA } });
+              if (r.ok) {
+                const fn = `photo_${idx}.img`;
+                await writeFile(join(dir, fn), Buffer.from(await r.arrayBuffer()));
+                item.photo = jobUrl + fn;
+              }
+            } catch {}
+          }
+          const keepAudio = !!item.withAudio && sec.kind === 'songs';
+          const f = await prepWrappedSlide(item, dir, idx, per, keepAudio);
+          item.bgVideo = f ? jobUrl + f : null;
+          if (f && keepAudio) songClips.push(join(dir, f));
         }
-        const f = await prepWrappedSlide(cfg.slides[i], dir, i, slideDur);
-        cfg.slides[i].bgVideo = f ? jobUrl + f : null;
+      }
+      if (songClips.length) {
+        try {
+          const listFile = join(dir, 'audio_list.txt');
+          await writeFile(listFile, songClips.map(f => `file '${f}'`).join('\n'));
+          wrappedAudio = join(dir, 'wrapped_audio.wav');
+          await runCmd('ffmpeg', ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', listFile,
+            '-af', `apad,atrim=duration=${Math.round(Number(cfg.duration) || 50)}`,
+            '-c:a', 'pcm_s16le', wrappedAudio]);
+        } catch { wrappedAudio = null; }
       }
     }
     const payload = { ...cfg, cover: coverFile ? jobUrl + coverFile : null,
@@ -422,6 +443,7 @@ app.post('/api/render', async (req, res) => {
       if (await stat(audioPath).then(x => x.isFile()).catch(() => false))
         aSources.push({ path: audioPath, vol: 1, loop: true, ss: Math.max(0, Number(cfg.audioStart) || 0) });
     }
+    if (wrappedAudio) aSources.push({ path: wrappedAudio, vol: 1, loop: false, ss: 0 });
     const bgVol = Math.max(0, Math.min(1, Number(cfg.bgVolume) || 0));
     if (bgFile && bgVol > 0) aSources.push({ path: join(dir, bgFile), vol: bgVol, loop: false, ss: 0 });
     if (aSources.length) {
