@@ -16,6 +16,7 @@ const qs = new URLSearchParams(location.search);
 let cfg = { album:'Album', artist:'Artist', cover:null, bgVideo:null, bgStart:0, bgVolume:0, score:8.5, take:'', user:'@tu', W:1080, H:1920, duration:10, tracks:[], style:'neon' };
 try { if (qs.get('cfg')) cfg = { ...cfg, ...JSON.parse(qs.get('cfg')) }; } catch {}
 const STYLE = cfg.style || 'neon';
+const SOLID = (cfg.scoreStyle || 'solid') !== 'neon';
 
 const W = cfg.W, H = cfg.H;
 const cv = document.getElementById('card');
@@ -567,9 +568,11 @@ function renderSong(t){
     ctx.fillText(albumLine,cx,artistY+38*u); ctx.restore(); }
   const scoreY=artistY+(albumLine?170:145)*u, wordY=scoreY+62*u;
   const pulse=1+.07*Math.sin(t*1.6);
-  ctx.save(); ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=50*u*pulse; ctx.font=font(900,150);
+  ctx.save(); ctx.fillStyle=SOLID?'#f4efe6':col;
+  if(!SOLID){ ctx.shadowColor=col; ctx.shadowBlur=50*u*pulse; }
+  ctx.font=font(900,150);
   ctx.fillText(shown.toFixed(1),cx,scoreY); ctx.restore();
-  ctx.save(); ctx.fillStyle=col; ctx.font=font(700,44);
+  ctx.save(); ctx.fillStyle=SOLID?'#bdb6ab':col; ctx.font=font(700,44);
   ctx.fillText(SONG_WORDS[Math.max(0,Math.min(10,Math.floor(shown)))],cx,wordY); ctx.restore();
 
   const takeLines=cfg.take?vWrap('“'+cfg.take+'”',W*.86,font(400,45,'italic'),4):[];
@@ -634,11 +637,12 @@ function renderSongDetail(t){
     ctx.font=fitFont(albumLine,rightW,500,24,17);
     ctx.fillText(ellipsize(albumLine,rightW,ctx.font),xR,artistY+42*u); ctx.restore(); }
   const scoreY=artistY+145*u, pulse=1+.07*Math.sin(t*1.6);
-  ctx.save(); ctx.textAlign='left'; ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=50*u*pulse;
+  ctx.save(); ctx.textAlign='left'; ctx.fillStyle=SOLID?'#f4efe6':col;
+  if(!SOLID){ ctx.shadowColor=col; ctx.shadowBlur=50*u*pulse; }
   ctx.font=font(900,120); const num=live.toFixed(1);
   ctx.fillText(num,xR,scoreY); const nw=ctx.measureText(num).width;
-  ctx.font=font(600,48); ctx.shadowBlur=0; ctx.fillText('/10',xR+nw+10*u,scoreY); ctx.restore();
-  ctx.save(); ctx.textAlign='center'; ctx.fillStyle=col; ctx.font=font(700,35);
+  ctx.font=font(600,48); ctx.fillStyle=SOLID?'#9c968c':col; ctx.fillText('/10',xR+nw+10*u,scoreY); ctx.restore();
+  ctx.save(); ctx.textAlign='center'; ctx.fillStyle=SOLID?'#cfc8bd':col; ctx.font=font(700,35);
   ctx.fillText(SONG_WORDS[Math.max(0,Math.min(10,Math.floor(live)))],xR+nw/2,scoreY+46*u); ctx.restore();
 
   // aspectos: etiqueta a la izquierda, nota numérica a la derecha
@@ -649,10 +653,11 @@ function renderSongDetail(t){
     const ry=rowsY+i*(rowH+gap), mid=ry+rowH/2, ac=scoreColor(rv);
     ctx.save(); ctx.globalAlpha=easeOut(seg(t,i*1.6,i*1.6+0.8));
     ctx.fillStyle='rgba(255,255,255,.06)'; rr(x0,ry,rowW,rowH,8*u); ctx.fill();
+    if(SOLID){ ctx.fillStyle=ac; rr(x0,ry+6*u,5*u,rowH-12*u,2*u); ctx.fill(); }
     ctx.textBaseline='middle'; ctx.textAlign='left'; ctx.fillStyle='#e8e8e8'; ctx.font=font(600,36);
     ctx.fillText(a2.label,x0+18*u,mid);
-    ctx.textAlign='right'; ctx.fillStyle=ac; ctx.font=font(800,44);
-    ctx.shadowColor=ac; ctx.shadowBlur=16*u;
+    ctx.textAlign='right'; ctx.fillStyle=SOLID?'#f4efe6':ac; ctx.font=font(800,44);
+    if(!SOLID){ ctx.shadowColor=ac; ctx.shadowBlur=16*u; }
     ctx.fillText(rv.toFixed(1)+'/10',x0+rowW-18*u,mid);
     ctx.restore();
   }
