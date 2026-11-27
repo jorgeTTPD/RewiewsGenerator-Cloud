@@ -224,3 +224,31 @@ Verificar siempre que el artifact tenga **3840×3840** y un stream `audio` si se
 - **El fondo sale ampliado**: `bg_zoom=1.6` (o antes, el bug del factor 1.6). Para el tamaño real del clip, `bg_zoom=1`.
 - **El espejo no actualiza**: hacer `git push origin main` en el principal y esperar `sync.yml`.
 - **YouTube**: `yt-dlp -f 'worst[ext=mp4]/worst'` y `video-square.pipeline` para recortar/cuadrificar.
+
+## Wrapped (modo carrusel)
+
+Nueva pestaña **Wrapped** en la web (`http://localhost:3000`):
+
+1. Subes la imagen del Wrapped (intro) y pones título, duración, intro, formato y FPS.
+2. Añades un slide por artista: nombre, canción destacada, foto (URL o archivo) y link de YouTube del clip.
+3. **Generar Wrapped** → Test local (20 fps, baja calidad) y vista previa.
+4. El render definitivo se manda a la nube con `mode=wrapped`, `fps=60` y un JSON en `assets/` con los slides:
+
+```bash
+gh workflow run render.yml --repo jorgeTTPD/RewiewsGenerator-Cloud \
+  -f mode=wrapped -f title='Mi Wrapped' -f cover='assets/wrapped-intro.jpg' \
+  -f duration=50 -f intro_duration=4 -f fps=60 -f aspect=9:16 \
+  -f quality=4k -f panel=dark -f wrapped_config='assets/wrapped.json'
+```
+
+El JSON de `wrapped_config` tiene la forma:
+
+```json
+{ "title": "Mi Wrapped", "introDuration": 4,
+  "slides": [
+    { "artist": "Taylor Swift", "title": "Anti-Hero",
+      "photo": "assets/taylor.jpg", "bgVideo": "assets/hollywood-bg.mp4", "bgStart": 0 }
+  ] }
+```
+
+Regla de render: **local = Test 20 fps y baja calidad; definitivo = nube 4K 60 fps**.

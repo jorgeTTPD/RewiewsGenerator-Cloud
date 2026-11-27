@@ -13,6 +13,8 @@ const labels = (process.env.LANG || 'es') === 'en'
   ? ['Identity', 'Lyrics', 'Instrumental', 'Vocals', 'Production']
   : ['Identidad', 'Letra', 'Instrumental', 'Voz', 'Producción'];
 const mode = process.env.MODE || 'song-detail';
+const wrapped = process.env.WRAPPED_CONFIG
+  ? JSON.parse(await readFile(resolve(process.env.WRAPPED_CONFIG), 'utf8')) : {};
 const isAlbum = mode === 'album';
 const aspectBase = process.env.ASPECT || '1:1';
 const style = isAlbum ? (aspectBase.startsWith('9:16') ? 'vertical' : 'album') : 'song';
@@ -47,7 +49,7 @@ const score = avgScores !== null ? avgScores.toFixed(1)
 
 const cfg = {
   mode, style,
-  title: process.env.TITLE || 'Untitled', artist: process.env.ARTIST || '',
+  title: process.env.TITLE || wrapped.title || 'Untitled', artist: process.env.ARTIST || '',
   cover, album: process.env.ALBUM || '', year: process.env.YEAR || '',
   score, auto: mode === 'song' || isAlbum ? undefined : auto,
   aspects: mode === 'song' || isAlbum ? undefined : labels.slice(0, 5).map((label, i) => ({ label, score: scores[i] ?? 7 })),
@@ -58,6 +60,9 @@ const cfg = {
   bgVolume: Number(process.env.BG_VOLUME) || 0, bgZoom: Number(process.env.BG_ZOOM) || 1,
   bgLoop: String(process.env.BG_LOOP || '').toLowerCase() === 'true',
   scoreStyle: process.env.SCORE_STYLE || 'solid',
+  fps: Number(process.env.FPS) || (mode === 'wrapped' ? 30 : undefined),
+  introDuration: Number(process.env.INTRO_DURATION) || wrapped.introDuration || 4,
+  slides: mode === 'wrapped' ? (wrapped.slides || []) : [],
 };
 
 const port = 3200 + Math.floor(Math.random() * 600);

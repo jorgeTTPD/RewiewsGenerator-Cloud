@@ -257,6 +257,7 @@ modeTabs.forEach(btn => btn.addEventListener('click', () => {
   $('#mode-album').classList.toggle('hidden', mode !== 'album');
   $('#mode-song').classList.toggle('hidden', mode !== 'song');
   $('#mode-song-detail').classList.toggle('hidden', mode !== 'song-detail');
+  $('#mode-wrapped').classList.toggle('hidden', mode !== 'wrapped');
   if (mode !== 'album') $('#editor').classList.add('hidden');
 }));
 $('#s-score').addEventListener('input', e => { $('#s-score-val').textContent = fmtScore(e.target.value); });
@@ -419,3 +420,103 @@ $('#d-download-btn').addEventListener('click', () => {
   a.download = ($('#d-title').value || 'cancion-detallada').replace(/[^\w.-]+/g,'_') + '.mp4'; a.click();
 });
 updateDetailAverage();
+
+// ── Modo Wrapped: carrusel navegable con clips ──
+const fileToDataURL = file => new Promise((res, rej) => {
+  const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file);
+});
+let wrappedIntro = null;
+let wrappedSlides = [];
+
+$('#w-intro').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  wrappedIntro = await fileToDataURL(f);
+  $('#w-intro-note').textContent = f.name;
+});
+
+function slideHTML(s, i) {
+  return `<div class="panel wrapped-slide" data-i="${i}">
+    <div class="section-title"><h3>Artista ${i + 1}</h3><button class="btn small w-remove" type="button" data-i="${i}">Quitar</button></div>
+    <div class="form-grid">
+      <div class="field"><label>Artista</label><input class="w-artist" type="text" value="${escapeHtml(s.artist || '')}" placeholder="Taylor Swift"></div>
+      <div class="field"><label>Canción destacada</label><input class="w-song" type="text" value="${escapeHtml(s.title || '')}" placeholder="Anti-Hero"></div>
+      <div class="field span-2"><label>Foto del artista (URL)</label><input class="w-photo" type="text" value="${escapeHtml(s.photo || '')}" placeholder="https://…"></div>
+      <div class="field span-2"><label>O subir foto</label><input class="w-photo-file" type="file" accept="image/*"></div>
+      <div class="field span-2"><label>Video de YouTube (link)</label><input class="w-video" type="text" value="${escapeHtml(s.video || '')}" placeholder="https://youtu.be/…"></div>
+      <div class="field"><label>Inicio del clip (s)</label><input class="w-start" type="number" min="0" step="0.5" value="${s.start || 0}"></div>
+    </div>
+  </div>`;
+}
+function renderSlides() { $('#w-slides').innerHTML = wrappedSlides.map(slideHTML).join(''); }
+function syncSlideInputs() {
+  document.querySelectorAll('.wrapped-slide').forEach(el => {
+    const i = Number(el.dataset.i), s = wrappedSlides[i];
+    if (!s) return;
+    s.artist = $('.w-artist', el).value;
+    s.title = $('.w-song', el).value;
+    s.photo = $('.w-photo', el).value || s.photo;
+    s.video = $('.w-video', el).value;
+    s.start = Number($('.w-start', el).value) || 0;
+  });
+}
+$('#w-slides').addEventListener('input', syncSlideInputs);
+$('#w-slides').addEventListener('change', async e => {
+  if (!e.target.classList.contains('w-photo-file')) return;
+  const f = e.target.files[0]; if (!f) return;
+  const el = e.target.closest('.wrapped-slide');
+  const i = Number(el.dataset.i);
+  wrappedSlides[i].photo = await fileToDataURL(f);
+  $('.w-photo', el).value = '';
+});
+$('#w-slides').addEventListener('click', e => {
+  if (!e.target.classList.contains('w-remove')) return;
+  syncSlideInputs();
+  wrappedSlides.splice(Number(e.target.dataset.i), 1);
+  renderSlides();
+});
+$('#w-add').addEventListener('click', () => {
+  syncSlideInputs();
+  wrappedSlides.push({ artist: '', title: '', photo: '', video: '', start: 0 });
+  renderSlides();
+});
+renderSlides();
+
+let lastWrappedUrl = null;
+$('#w-render-btn').addEventListener('click', async () => {
+  syncSlideInputs();
+  const btn = $('#w-render-btn'); btn.disabled = true;
+  $('#w-status').textContent = 'Preparando clips y renderizando…';
+  const cfg = {
+    mode: 'wrapped', style: 'song', scoreStyle: 'solid',
+    title: $('#w-title').value.trim(), panel: $('#w-panel').value,
+    cover: wrappedIntro || (wrappedSlides[0] && wrappedSlides[0].photo) || null,
+    introDuration: Number($('#w-intro-dur').value) || 0,
+    fps: Number($('#w-fps').value) || 30,
+    duration: $('#w-duration').value,
+    aspect: $('#w-aspect').value + qualitySuffix('#w-quality'),
+    slides: wrappedSlides.filter(s => s.artist || s.title).map(s => ({
+      artist: s.artist, title: s.title, photo: s.photo,
+      bgVideo: s.video, bgStart: s.start
+    })),
+    tracks: []
+  };
+  try {
+    const r = await fetch('/api/render', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg),
+    });
+    if (!r.ok) throw new Error((await r.json()).error || ('render ' + r.status));
+    const blob = await r.blob();
+    if (lastWrappedUrl) URL.revokeObjectURL(lastWrappedUrl);
+    lastWrappedUrl = URL.createObjectURL(blob);
+    $('#w-preview').src = lastWrappedUrl;
+    $('#w-download-btn').disabled = false;
+    $('#w-status').textContent = 'Listo.';
+  } catch (err) { $('#w-status').textContent = 'Error: ' + err.message; }
+  finally { btn.disabled = false; }
+});
+$('#w-download-btn').addEventListener('click', () => {
+  if (!lastWrappedUrl) return;
+  const a = document.createElement('a'); a.href = lastWrappedUrl;
+  a.download = 'wrapped.mp4'; a.click();
+});

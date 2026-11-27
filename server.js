@@ -31,6 +31,43 @@ const cache = new Map();
 const cacheGet = k => { const v = cache.get(k); if (v && v.exp > Date.now()) return v.val; cache.delete(k); return null; };
 const cacheSet = (k, val, ttl = 300000) => cache.set(k, { val, exp: Date.now() + ttl });
 
+function runCmd(cmd, args) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(cmd, args);
+    let err = '';
+    p.stderr.on('data', d => { err += d; });
+    p.on('error', reject);
+    p.on('exit', c => c === 0 ? resolve() : reject(new Error(`${cmd} ${c}: ${err.slice(-300)}`)));
+  });
+}
+async function prepWrappedSlide(item, dir, idx, slideDur) {
+  const src = String(item.bgVideo || '');
+  if (!src) return null;
+  const outName = `slide_${idx}.mp4`, out = join(dir, outName);
+  if (/^https?:\/\//i.test(src)) {
+    const rawBase = join(dir, `raw_${idx}`);
+    try {
+      await runCmd('yt-dlp', ['--no-warnings', '-f', 'worst[ext=mp4]/worst', '-o', rawBase + '.%(ext)s', src]);
+      const raw = (await readdir(dir)).find(f => f.startsWith(`raw_${idx}.`));
+      if (!raw) return null;
+      await runCmd('ffmpeg', ['-y', '-v', 'error', '-ss', String(Number(item.bgStart) || 0),
+        '-t', String(Math.max(2, Math.round(slideDur))), '-i', join(dir, raw),
+        '-vf', 'crop=min(iw\\,ih):min(iw\\,ih),scale=540:540', '-an',
+        '-c:v', 'libx264', '-crf', '28', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
+        '-movflags', '+faststart', out]);
+      return outName;
+    } catch { return null; }
+  }
+  const name = basename(src);
+  for (const p of [src, join(DOWNLOADS_DIR, name), join(MUSIC_DIR, name), join(__dirname, 'assets', name)]) {
+    if (await stat(p).then(x => x.isFile()).catch(() => false)) {
+      await copyFile(p, out);
+      return outName;
+    }
+  }
+  return null;
+}
+
 function pickBestRelease(list, groupYear) {
   if (!list || !list.length) return null;
   const scored = list.map(r => {
@@ -282,7 +319,8 @@ app.post('/api/render', async (req, res) => {
   const isTest = String(cfg.aspect || '').endsWith('@test');
   const is4k = String(cfg.aspect || '').endsWith('@4k');
   if (is4k && process.env.ALLOW_4K !== '1') return res.status(400).json({ error: '4K solo disponible en GitHub Actions' });
-  const fps = isTest ? 10 : 30;
+  const fps = isTest ? Math.min(20, Number(cfg.fps) || 20)
+                     : Math.max(1, Math.min(60, Number(cfg.fps) || 30));
   let dir = null, browser = null;
   try {
     dir = await mkdtemp(join(RENDERS_ROOT, 'job-'));
@@ -311,6 +349,30 @@ app.post('/api/render', async (req, res) => {
       }
     }
     const jobUrl = '/render-tmp/' + dir.split('/').pop() + '/';
+    if (cfg.mode === 'wrapped' && Array.isArray(cfg.slides)) {
+      const n = cfg.slides.length || 1;
+      const slideDur = Math.max(1, ((Number(cfg.duration) || 50) - (Number(cfg.introDuration) || 0)) / n);
+      for (let i = 0; i < cfg.slides.length; i++) {
+        const ph = String(cfg.slides[i].photo || '');
+        const dm = /^data:image\/[^;]+;base64,(.*)$/.exec(ph);
+        if (dm) {
+          const fn = `photo_${i}.img`;
+          await writeFile(join(dir, fn), Buffer.from(dm[1], 'base64'));
+          cfg.slides[i].photo = jobUrl + fn;
+        } else if (/^https?:\/\//i.test(ph)) {
+          try {
+            const r = await fetch(ph, { headers: { 'User-Agent': UA } });
+            if (r.ok) {
+              const fn = `photo_${i}.img`;
+              await writeFile(join(dir, fn), Buffer.from(await r.arrayBuffer()));
+              cfg.slides[i].photo = jobUrl + fn;
+            }
+          } catch {}
+        }
+        const f = await prepWrappedSlide(cfg.slides[i], dir, i, slideDur);
+        cfg.slides[i].bgVideo = f ? jobUrl + f : null;
+      }
+    }
     const payload = { ...cfg, cover: coverFile ? jobUrl + coverFile : null,
       bgVideo: bgFile ? jobUrl + bgFile : null, W, H };
 

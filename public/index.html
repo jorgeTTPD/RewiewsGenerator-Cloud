@@ -31,6 +31,7 @@
       <button class="mode-tab active" data-mode="album" type="button">Álbum</button>
       <button class="mode-tab" data-mode="song" type="button">Canción</button>
       <button class="mode-tab" data-mode="song-detail" type="button">Canción detallada</button>
+      <button class="mode-tab" data-mode="wrapped" type="button">Wrapped</button>
     </nav>
 
     <!-- ── MODO ÁLBUM ── -->
@@ -230,6 +231,47 @@
           <span id="d-status" class="status"></span>
         </div>
         <video id="d-preview" class="preview" controls></video>
+      </section>
+    </div>
+
+    <!-- ── MODO WRAPPED ── -->
+    <div id="mode-wrapped" class="hidden">
+      <section class="panel">
+        <div class="step-head">
+          <span class="step">01</span>
+          <div><h2>Portada del Wrapped</h2><p>La imagen de introducción y los ajustes generales del carrusel.</p></div>
+        </div>
+        <div class="form-grid">
+          <div class="field span-2">
+            <label>Imagen del Wrapped (intro)</label>
+            <div class="file-row"><input id="w-intro" type="file" accept="image/*"></div>
+            <span id="w-intro-note" class="hint">Sin imagen se usa la del primer artista.</span>
+          </div>
+          <div class="field"><label for="w-title">Título</label><input id="w-title" type="text" value="Mi Wrapped"></div>
+          <div class="field"><label for="w-fps">FPS</label><select id="w-fps"><option value="30">30 fps</option><option value="60" selected>60 fps</option></select><span class="hint">El Test local se limita a 20 fps; los 60 fps se aplican en la nube.</span></div>
+          <div class="field"><label for="w-duration">Duración total (s)</label><input id="w-duration" type="number" min="10" max="180" step="1" value="50"></div>
+          <div class="field"><label for="w-intro-dur">Intro (s)</label><input id="w-intro-dur" type="number" min="0" max="10" step="0.5" value="4"></div>
+          <div class="field"><label for="w-aspect">Formato</label><select id="w-aspect"><option value="9:16" selected>9:16 · Vertical</option><option value="1:1">1:1 · Cuadrado</option></select></div>
+          <div class="field"><label for="w-quality">Calidad</label><select id="w-quality"><option value="test">Test · rápido</option><option value="2k" selected>2K · máxima</option></select></div>
+          <div class="field"><label for="w-panel">Intensidad del panel</label><select id="w-panel"><option value="light">Claro</option><option value="medium">Medio</option><option value="dark" selected>Oscuro</option></select></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="step-head">
+          <span class="step">02</span>
+          <div><h2>Artistas y canciones</h2><p>Carrusel navegable: foto del artista + clip de su canción destacada.</p></div>
+        </div>
+        <div id="w-slides" class="wrapped-slides"></div>
+        <div class="action-bar">
+          <button id="w-add" class="btn" type="button">+ Añadir artista</button>
+        </div>
+        <div class="action-bar">
+          <button id="w-render-btn" class="btn primary" type="button">Generar Wrapped</button>
+          <button id="w-download-btn" class="btn" type="button" disabled>Descargar MP4</button>
+          <span id="w-status" class="status"></span>
+        </div>
+        <video id="w-preview" class="preview" controls></video>
       </section>
     </div>
 

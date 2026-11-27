@@ -222,3 +222,8 @@ body {
   .track-row { grid-template-columns: 22px minmax(0, 1fr) 90px 38px; gap: 8px; }
   .status { margin-left: 0; width: 100%; }
 }
+
+/* ── Wrapped ── */
+.wrapped-slides{display:grid;gap:14px}
+.wrapped-slide{margin:0}
+.btn.small{padding:5px 12px;font-size:12px}

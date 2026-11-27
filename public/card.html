@@ -13,7 +13,7 @@
 <script>
 'use strict';
 const qs = new URLSearchParams(location.search);
-let cfg = { album:'Album', artist:'Artist', cover:null, bgVideo:null, bgStart:0, bgVolume:0, bgLoop:false, score:8.5, take:'', user:'@tu', W:1080, H:1920, duration:10, tracks:[], style:'neon' };
+let cfg = { album:'Album', artist:'Artist', cover:null, bgVideo:null, bgStart:0, bgVolume:0, bgLoop:false, slides:[], introDuration:4, fps:30, score:8.5, take:'', user:'@tu', W:1080, H:1920, duration:10, tracks:[], style:'neon' };
 try { if (qs.get('cfg')) cfg = { ...cfg, ...JSON.parse(qs.get('cfg')) }; } catch {}
 const STYLE = cfg.style || 'neon';
 const SOLID = (cfg.scoreStyle || 'solid') !== 'neon';
@@ -154,7 +154,9 @@ const PAGE_FADE=0.35, STEP=pageDur-PAGE_FADE;
 const tOf=i=>LIST_START+Math.floor(i/rowsPer)*STEP+(i%rowsPer)*ROW_STEP+0.15;
 let listEnd=N?tOf(N-1):0;
 const TAIL=3, HOLD=isAlbum ? 5 : 0;
-const animDur=cfg.mode==='song' ? Math.max(4, Number(cfg.duration)||10) : cfg.mode==='song-detail' ? Math.max(4, Number(cfg.duration)||25) : Math.max(listEnd, vListEnd) + TAIL + HOLD;
+const animDur=cfg.mode==='wrapped' ? Math.max(4,Number(cfg.duration)||50)
+ : cfg.mode==='song' ? Math.max(4, Number(cfg.duration)||10)
+ : cfg.mode==='song-detail' ? Math.max(4, Number(cfg.duration)||25) : Math.max(listEnd, vListEnd) + TAIL + HOLD;
 const holdStart=animDur-HOLD;
 
 let coverImg=null, bgVideo=null, bgReady=false; window.__ready=false;
@@ -182,6 +184,19 @@ window.renderAt=t=>{
   } else renderAtMain(t);
 };
 window.seekBg=async t=>{
+  if(cfg.mode==='wrapped'){
+    await Promise.all(W_SLIDES.map(async s=>{
+      const v=s._v; if(!v||!v.duration) return;
+      if(t < s._t0-SLIDE_DUR || t > s._t0+2*SLIDE_DUR) return;
+      const raw=(Number(s.bgStart)||0)+Math.max(0,t-s._t0);
+      const target=Math.min(raw%v.duration,Math.max(0,v.duration-0.05));
+      if(Math.abs(v.currentTime-target)<0.005) return;
+      await new Promise(res=>{ let d=false;
+        const fin=()=>{ if(d)return; d=true; v.removeEventListener('seeked',fin); res(); };
+        v.addEventListener('seeked',fin); v.currentTime=target; setTimeout(fin,3000); });
+    }));
+    return;
+  }
   if(!bgVideo || !bgVideo.duration) return;
   const raw=(Number(cfg.bgStart)||0)+t;
   const target=cfg.bgLoop ? Math.min(raw%bgVideo.duration,Math.max(0,bgVideo.duration-0.03))
@@ -205,9 +220,24 @@ function drawBgVideo(t,alpha,blur){
   ctx.drawImage(bgVideo,(W-dw)/2+dr,(H-dh)/2-dr,dw,dh);
   ctx.restore(); ctx.filter='none'; return true;
 }
-function ready(){ bgCache=buildBgCache(); window.__ready=true; window.renderAt(0); }
-function initCover(){ if(cfg.cover){ coverImg=new Image(); coverImg.onload=ready; coverImg.onerror=()=>{coverImg=null;ready();}; coverImg.src=cfg.cover; } else ready(); }
-if(cfg.bgVideo){
+let didReady=false, pending=0;
+function ready(){ if(didReady||pending>0) return; didReady=true; bgCache=buildBgCache(); window.__ready=true; window.renderAt(0); }
+function done(){ pending=Math.max(0,pending-1); ready(); }
+function initCover(){ if(cfg.cover){ coverImg=new Image(); pending++; coverImg.onload=done; coverImg.onerror=()=>{coverImg=null;done();}; coverImg.src=cfg.cover; } else ready(); }
+const W_SLIDES = Array.isArray(cfg.slides) ? cfg.slides : [];
+const INTRO = cfg.mode==='wrapped' ? Math.max(0,Number(cfg.introDuration)||0) : 0;
+const SLIDE_DUR = W_SLIDES.length ? Math.max(1,((Number(cfg.duration)||50)-INTRO)/W_SLIDES.length) : 1;
+function initWrapped(){
+  W_SLIDES.forEach((s,i)=>{
+    s._t0=INTRO+i*SLIDE_DUR;
+    if(s.photo){ s._img=new Image(); pending++; s._img.onload=done; s._img.onerror=done; s._img.src=s.photo; }
+    if(s.bgVideo){ const v=document.createElement('video'); v.src=s.bgVideo; v.muted=true; v.playsInline=true; v.preload='auto'; s._v=v; pending++;
+      v.addEventListener('loadeddata',done,{once:true}); v.addEventListener('error',done,{once:true}); }
+  });
+  initCover();
+}
+if(cfg.mode==='wrapped') initWrapped();
+else if(cfg.bgVideo){
   bgVideo=document.createElement('video');
   bgVideo.src=cfg.bgVideo; bgVideo.muted=true; bgVideo.playsInline=true; bgVideo.preload='auto';
   bgVideo.addEventListener('loadeddata',()=>{bgReady=true;initCover();},{once:true});
@@ -676,7 +706,59 @@ function renderSongDetail(t){
   if(fo>0){ ctx.fillStyle=`rgba(0,0,0,${fo})`; ctx.fillRect(0,0,W,H); }
 }
 
+// ═══ WRAPPED: intro + carrusel navegable ═══
+function drawFit(src,x,y,w,h){
+  const sw=src.videoWidth||src.naturalWidth||w, sh=src.videoHeight||src.naturalHeight||h;
+  const f=Math.max(w/sw,h/sh), dw=sw*f, dh=sh*f;
+  ctx.drawImage(src,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+}
+function renderWrapped(t){
+  ctx.clearRect(0,0,W,H); ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.fillStyle='#08080a'; ctx.fillRect(0,0,W,H);
+  if(t<INTRO){
+    const k=clamp01(t/Math.max(.5,INTRO)), z=1+.06*k;
+    if(coverImg){ ctx.save(); ctx.globalAlpha=.3+.7*easeOut(k);
+      ctx.translate(W/2,H/2); ctx.scale(z,z); ctx.translate(-W/2,-H/2);
+      drawFit(coverImg,0,0,W,H); ctx.restore(); }
+    ctx.fillStyle='rgba(8,5,12,.35)'; ctx.fillRect(0,0,W,H);
+    ctx.save(); ctx.fillStyle='#f4efe6'; ctx.shadowColor='rgba(0,0,0,.6)'; ctx.shadowBlur=18*u;
+    ctx.font=font(900,66); ctx.fillText(cfg.title||'Wrapped',W/2,H*.74); ctx.restore();
+    ctx.fillStyle='#c9c2b8'; ctx.font=font(600,30); ctx.fillText('Tu año en música',W/2,H*.80);
+    return;
+  }
+  if(!W_SLIDES.length) return;
+  const rel=(t-INTRO)/SLIDE_DUR, whole=Math.floor(rel), p=rel-whole;
+  const scroll=Math.min(W_SLIDES.length-1,whole+easeOut(clamp01(p*1.25)));
+  const idx=Math.min(W_SLIDES.length-1,Math.round(scroll));
+  const pw=Math.round(W*.84), ph=Math.round(H*.56), gap=Math.round(W*.08), y=Math.round(H*.20);
+  const panelX=i=>(i-scroll)*(pw+gap)+(W-pw)/2;
+  for(let i=Math.max(0,idx-1);i<=Math.min(W_SLIDES.length-1,idx+1);i++){
+    const s=W_SLIDES[i], x=panelX(i);
+    if(x>W||x+pw<0) continue;
+    ctx.save(); ctx.globalAlpha=i===idx?1:.55;
+    rr(x,y,pw,ph,22*u); ctx.save(); ctx.clip();
+    if(s._v && s._v.readyState>=2) drawFit(s._v,x,y,pw,ph);
+    else if(s._img) drawFit(s._img,x,y,pw,ph);
+    else { ctx.fillStyle='#181820'; ctx.fillRect(x,y,pw,ph); }
+    ctx.fillStyle=i===idx?'rgba(8,5,12,.35)':'rgba(8,5,12,.55)'; ctx.fillRect(x,y,pw,ph); ctx.restore();
+    ctx.strokeStyle='rgba(255,255,255,.18)'; ctx.lineWidth=2*u; rr(x,y,pw,ph,22*u); ctx.stroke();
+    if(s._img){ ctx.save(); rr(x+18*u,y+18*u,64*u,64*u,32*u); ctx.clip(); drawFit(s._img,x+18*u,y+18*u,64*u,64*u); ctx.restore(); }
+    ctx.textAlign='left'; ctx.fillStyle='#f4efe6'; ctx.font=font(800,44);
+    ctx.fillText(vEllipsize(s.artist||'',pw-40*u,font(800,44)),x+20*u,y+ph+52*u);
+    ctx.fillStyle='#c9c2b8'; ctx.font=font(500,28);
+    ctx.fillText(vEllipsize(s.title||'',pw-40*u,font(500,28)),x+20*u,y+ph+90*u);
+    ctx.textAlign='right'; ctx.fillStyle='#9c968c'; ctx.font=font(700,26);
+    ctx.fillText(String(i+1).padStart(2,'0'),x+pw-20*u,y+ph+52*u);
+    ctx.restore();
+  }
+  ctx.textAlign='center'; ctx.fillStyle='#9c968c'; ctx.font=font(600,26);
+  ctx.fillText(`${idx+1} / ${W_SLIDES.length}`,W/2,H-56*u);
+  const fo=seg(t,animDur-1,animDur);
+  if(fo>0){ ctx.fillStyle=`rgba(0,0,0,${fo})`; ctx.fillRect(0,0,W,H); }
+}
+
 function renderAtMain(t){
+  if (cfg.mode==='wrapped') { renderWrapped(t); return; }
   if (cfg.mode==='song') { renderSong(t); return; }
   if (cfg.mode==='song-detail') { renderSongDetail(t); return; }
   if (isVertical) { renderVertical(t); return; }
