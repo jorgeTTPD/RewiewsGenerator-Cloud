@@ -401,7 +401,8 @@ app.post('/api/render', async (req, res) => {
     const page = await browser.newPage({ viewport: { width: W, height: H } });
     await page.goto(`http://localhost:${PORT}/card.html?cfg=${encodeURIComponent(JSON.stringify(payload))}`);
     await page.waitForFunction('window.__ready === true', null, { timeout: 20000 });
-    const duration = Math.max(4, Math.min(60, await page.evaluate('window.__animDuration()')));
+    const requested = await page.evaluate('window.__animDuration()');
+    const duration = Math.max(4, Math.min(cfg.mode === 'wrapped' ? 240 : 60, requested));
     const frames = Math.round(duration * fps);
     const canvas = page.locator('#card');
     const out = join(dir, 'out.mp4');

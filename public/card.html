@@ -756,10 +756,10 @@ function renderWrapped(t){
   const dir=sec.dir||'lr';
   if(dir==='rl'||dir==='down') scroll=(n-1)-scroll;
   const idx=Math.min(n-1,Math.round(scroll));
-  const vertical=dir==='up'||dir==='down';
-  const pw=Math.round(W*.84), ph=Math.round(H*(vertical?.44:.50));
+  const vertical=dir==='up'||dir==='down', award=!!sec.award;
+  const pw=Math.round(W*.84), ph=award?pw:Math.round(H*(vertical?.44:.50));
   const gap=Math.round(vertical?H*.06:W*.08);
-  const baseX=(W-pw)/2, baseY=Math.round(H*(vertical?.24:.22));
+  const baseX=(W-pw)/2, baseY=award?Math.round((H-ph)/2-24*u):Math.round(H*(vertical?.24:.22));
   const label=sec.label||(sec.kind==='songs'?'TUS CANCIONES':'TUS ARTISTAS');
   ctx.textAlign='left'; ctx.font=font(800,30);
   ctx.fillStyle='rgba(8,8,10,.72)'; rr(Math.round(18*u),Math.round(H*.085),Math.round(ctx.measureText(label).width+28*u),Math.round(46*u),10*u); ctx.fill();
@@ -775,7 +775,9 @@ function renderWrapped(t){
     else if(s._img) drawFit(s._img,x,y,pw,ph);
     else { ctx.fillStyle='#181820'; ctx.fillRect(x,y,pw,ph); }
     ctx.fillStyle=i===idx?'rgba(8,5,12,.34)':'rgba(8,5,12,.56)'; ctx.fillRect(x,y,pw,ph); ctx.restore();
-    ctx.strokeStyle='rgba(255,255,255,.18)'; ctx.lineWidth=2*u; rr(x,y,pw,ph,22*u); ctx.stroke();
+    ctx.strokeStyle=award?'rgba(212,175,55,.9)':'rgba(255,255,255,.18)'; ctx.lineWidth=award?3*u:2*u; rr(x,y,pw,ph,22*u); ctx.stroke();
+    if(award){ ctx.textAlign='left'; ctx.fillStyle='rgba(212,175,55,.92)'; ctx.font=font(900,120);
+      ctx.globalAlpha=(i===idx?1:.5)*.85; ctx.fillText(String(s.rank||(i+1)),x+24*u,y+ph-18*u); ctx.globalAlpha=i===idx?1:.5; }
     if(s._img){ ctx.save(); rr(x+16*u,y+16*u,58*u,58*u,29*u); ctx.clip(); drawFit(s._img,x+16*u,y+16*u,58*u,58*u); ctx.restore(); }
     ctx.textAlign='left'; ctx.fillStyle='#f4efe6'; ctx.font=font(800,42);
     ctx.fillText(vEllipsize(s.artist||'',pw-40*u,font(800,42)),x+20*u,y+ph+48*u);
