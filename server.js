@@ -389,7 +389,7 @@ app.post('/api/render', async (req, res) => {
           await writeFile(listFile, songClips.map(f => `file '${f}'`).join('\n'));
           wrappedAudio = join(dir, 'wrapped_audio.wav');
           await runCmd('ffmpeg', ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', listFile,
-            '-af', `apad,atrim=duration=${Math.round(Number(cfg.duration) || 50)}`,
+            '-af', `apad,atrim=duration=${Math.round((Array.isArray(cfg.sections) ? cfg.sections.reduce((a,s)=>a+(Number(s.duration)||0),0) : Number(cfg.duration)) || 50)}`,
             '-c:a', 'pcm_s16le', wrappedAudio]);
         } catch { wrappedAudio = null; }
       }
