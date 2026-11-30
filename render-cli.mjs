@@ -62,6 +62,7 @@ const cfg = {
   scoreStyle: process.env.SCORE_STYLE || 'solid',
   fps: Number(process.env.FPS) || (mode === 'wrapped' ? 30 : undefined),
   introDuration: Number(process.env.INTRO_DURATION) || wrapped.introDuration || 4,
+  fadeOut: Number(process.env.FADE_OUT) || 0,
   slides: mode === 'wrapped' ? (wrapped.slides || []) : [],
 };
 

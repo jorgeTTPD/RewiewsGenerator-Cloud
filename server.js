@@ -459,15 +459,21 @@ app.post('/api/render', async (req, res) => {
         args.push('-i', out);
         const vidIdx = aSources.length;
         const parts = aSources.map((s, i) => `[${i}:a]volume=${s.vol}[a${i}]`);
-        const fadeSec = Math.max(0, duration - 1);
+        const fadeOutSec = Math.max(0, Number(cfg.fadeOut) || 0);
         let graph;
         let audioOut = '[aout]';
         if (aSources.length > 1) {
           graph = parts.join(';') + ';' + aSources.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${aSources.length}:duration=shortest[aout]`;
-          graph += `;[aout]afade=t=out:st=${fadeSec}:d=1[aoutf]`;
-          audioOut = '[aoutf]';
+          if (fadeOutSec > 0) {
+            graph += `;[aout]afade=t=out:st=${Math.max(0, duration - fadeOutSec)}:d=${fadeOutSec}[aoutf]`;
+            audioOut = '[aoutf]';
+          }
         } else {
-          graph = parts[0].replace('[a0]', '[aoutf]') + `;[aoutf]afade=t=out:st=${fadeSec}:d=1[aout]`;
+          graph = parts[0].replace('[a0]', '[aout]');
+          if (fadeOutSec > 0) {
+            graph += `;[aout]afade=t=out:st=${Math.max(0, duration - fadeOutSec)}:d=${fadeOutSec}[aoutf]`;
+            audioOut = '[aoutf]';
+          }
         }
         args.push('-filter_complex', graph, '-map', `${vidIdx}:v`, '-map', audioOut,
           '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', join(dir, finalName));
