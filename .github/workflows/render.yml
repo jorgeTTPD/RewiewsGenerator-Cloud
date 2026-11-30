@@ -33,7 +33,6 @@ on:
       fps: { description: 'FPS de render', required: false, default: '30', type: choice, options: [30, 60] }
       fade_out: { description: 'Fade de salida del audio en segundos (0 = sin fade)', required: false, default: '0', type: string }
       intro_duration: { description: 'Duración de la intro Wrapped (s)', required: false, default: '4', type: string }
-      wrapped_config: { description: 'Modo Wrapped: JSON en assets/ con los slides', required: false, type: string }
 
 jobs:
   render:
@@ -75,8 +74,6 @@ jobs:
           FPS: ${{ inputs.fps }}
           FADE_OUT: ${{ inputs.fade_out }}
           INTRO_DURATION: ${{ inputs.intro_duration }}
-          WRAPPED_CONFIG: ${{ inputs.wrapped_config }}
-          OUT: render.mp4
           ALLOW_4K: '1'
         run: node render-cli.mjs
       - uses: actions/upload-artifact@v4
