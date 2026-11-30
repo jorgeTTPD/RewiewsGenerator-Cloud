@@ -419,6 +419,7 @@ app.post('/api/render', async (req, res) => {
       });
     }
     for (let i = 0; i < frames; i++) {
+      if (i % 60 === 0) console.log(`[render] frame ${i}/${frames}`);
       await page.evaluate(async t => { if (window.seekBg) await window.seekBg(t); window.renderAt(t); }, i / fps);
       if (is4k) {
         const buf = await canvas.screenshot({ type: 'jpeg', quality: 90 });
@@ -448,6 +449,7 @@ app.post('/api/render', async (req, res) => {
     const bgVol = Math.max(0, Math.min(1, Number(cfg.bgVolume) || 0));
     if (bgFile && bgVol > 0) aSources.push({ path: join(dir, bgFile), vol: bgVol, loop: false, ss: 0 });
     if (aSources.length) {
+      console.log('[render] frames done, muxing audio...');
       finalName = 'final.mp4';
       await new Promise((resolve, reject) => {
         const args = ['-y'];
