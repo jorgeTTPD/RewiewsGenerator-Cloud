@@ -459,10 +459,17 @@ app.post('/api/render', async (req, res) => {
         args.push('-i', out);
         const vidIdx = aSources.length;
         const parts = aSources.map((s, i) => `[${i}:a]volume=${s.vol}[a${i}]`);
-        const graph = aSources.length > 1
-          ? parts.join(';') + ';' + aSources.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${aSources.length}:duration=shortest[aout]`
-          : parts[0].replace('[a0]', '[aout]');
-        args.push('-filter_complex', graph, '-map', `${vidIdx}:v`, '-map', '[aout]',
+        const fadeSec = Math.max(0, duration - 1);
+        let graph;
+        let audioOut = '[aout]';
+        if (aSources.length > 1) {
+          graph = parts.join(';') + ';' + aSources.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${aSources.length}:duration=shortest[aout]`;
+          graph += `;[aout]afade=t=out:st=${fadeSec}:d=1[aoutf]`;
+          audioOut = '[aoutf]';
+        } else {
+          graph = parts[0].replace('[a0]', '[aoutf]') + `;[aoutf]afade=t=out:st=${fadeSec}:d=1[aout]`;
+        }
+        args.push('-filter_complex', graph, '-map', `${vidIdx}:v`, '-map', audioOut,
           '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', join(dir, finalName));
         const ff = spawn('ffmpeg', args);
         ff.on('error', reject);
