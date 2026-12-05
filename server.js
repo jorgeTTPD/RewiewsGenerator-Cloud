@@ -443,7 +443,7 @@ app.post('/api/render', async (req, res) => {
     if (cfg.audio) {
       const audioPath = join(MUSIC_DIR, basename(String(cfg.audio)));
       if (await stat(audioPath).then(x => x.isFile()).catch(() => false))
-        aSources.push({ path: audioPath, vol: 1, loop: true, ss: Math.max(0, Number(cfg.audioStart) || 0) });
+        aSources.push({ path: audioPath, vol: 1, loop: false, ss: Math.max(0, Number(cfg.audioStart) || 0) });
     }
     if (wrappedAudio) aSources.push({ path: wrappedAudio, vol: 1, loop: false, ss: 0 });
     const bgVol = Math.max(0, Math.min(1, Number(cfg.bgVolume) || 0));
