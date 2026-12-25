@@ -33,6 +33,7 @@ on:
       fps: { description: 'FPS de render', required: false, default: '30', type: choice, options: [30, 60] }
       fade_out: { description: 'Fade de salida del audio en segundos (0 = sin fade)', required: false, default: '0', type: string }
       intro_duration: { description: 'Duración de la intro Wrapped (s)', required: false, default: '4', type: string }
+      glass: { description: 'Opacidad del panel glass (1 = normal, 0.9 = -10%)', required: false, default: '1', type: string }
 
 jobs:
   render:
@@ -74,6 +75,7 @@ jobs:
           FPS: ${{ inputs.fps }}
           FADE_OUT: ${{ inputs.fade_out }}
           INTRO_DURATION: ${{ inputs.intro_duration }}
+          GLASS: ${{ inputs.glass }}
           ALLOW_4K: '1'
         run: node render-cli.mjs
       - uses: actions/upload-artifact@v4

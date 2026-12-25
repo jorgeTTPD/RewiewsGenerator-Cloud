@@ -63,6 +63,7 @@ const cfg = {
   fps: Number(process.env.FPS) || (mode === 'wrapped' ? 30 : undefined),
   introDuration: Number(process.env.INTRO_DURATION) || wrapped.introDuration || 4,
   fadeOut: Number(process.env.FADE_OUT) || 0,
+  glass: process.env.GLASS ? Number(process.env.GLASS) : undefined,
   slides: mode === 'wrapped' ? (wrapped.slides || []) : [],
 };
 

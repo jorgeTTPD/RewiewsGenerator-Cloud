@@ -77,6 +77,8 @@ const PANEL = cfg.panel === 'light' ? { veil:.30, g0:.13, g1:.06 }
             : cfg.panel === 'medium' ? { veil:.46, g0:.07, g1:.025 }
             : { veil:.60, g0:.05, g1:.015 };
 if(cfg.bgVideo) PANEL.veil = cfg.panel==='light' ? .18 : cfg.panel==='medium' ? .30 : .40;
+const GLASS = (() => { const g = cfg.glass == null ? 1 : Number(cfg.glass); return Number.isFinite(g) ? Math.max(0, Math.min(2, g)) : 1; })();
+if(GLASS !== 1){ PANEL.veil *= GLASS; PANEL.g0 *= GLASS; PANEL.g1 *= GLASS; }
 
 // ── vertical: layout + timeline paginado y balanceado ──
 const VS = 1.1;
@@ -586,7 +588,7 @@ function renderSong(t){
   gpanel.addColorStop(0,`rgba(255,255,255,${PANEL.g0})`);
   gpanel.addColorStop(1,`rgba(255,255,255,${PANEL.g1})`);
   ctx.fillStyle=gpanel; rr(gm,gm,W-2*gm,H-2*gm,34*u); ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,.16)'; ctx.lineWidth=2*u; ctx.stroke();
+  ctx.strokeStyle=`rgba(255,255,255,${.16*GLASS})`; ctx.lineWidth=2*u; ctx.stroke();
 
   // portada latiendo: escala + halo que suben y bajan
   const beat=Math.sin(t*Math.PI);
