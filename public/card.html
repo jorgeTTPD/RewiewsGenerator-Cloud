@@ -709,7 +709,8 @@ function renderSongDetail(t){
   ctx.textAlign='center'; ctx.textBaseline='alphabetic';
   const takeLines=cfg.take?vWrap('“'+cfg.take+'”',rowW,font(400,35,'italic'),3):[];
   if(takeLines.length && t>=7.5){
-    ctx.save(); ctx.globalAlpha=easeOut(seg(t,7.5,8)); ctx.fillStyle='#d0d0d0'; ctx.font=font(400,35,'italic');
+    const kp=easeOut(seg(t,7.5,8));
+    ctx.save(); ctx.globalAlpha=kp; ctx.fillStyle='#d0d0d0'; ctx.font=font(400,35,'italic');
     ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=14*u;
     takeLines.forEach((ln,i)=>ctx.fillText(vEllipsize(ln,rowW,font(400,35,'italic')),x0+rowW/2,rowsY+nA*(rowH+gap)+72*u+i*47*u)); ctx.restore();
   }
